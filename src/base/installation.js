@@ -71,13 +71,19 @@ export async function creerScrutinsManquants(sql) {
 }
 
 async function creerComptesDemo(sql, motDePasse) {
+  // Les anciens comptes de démo s'appelaient « Superviseur (démonstration) »… : on retire la mention.
+  await sql`
+    update compte_admin set nom_complet = replace(nom_complet, ' (démonstration)', '')
+    where identifiant in ('superviseur', 'distributeur', 'observateur')
+      and nom_complet like '% (démonstration)'`;
+
   const [{ nombre }] = await sql`select count(*)::int as nombre from compte_admin`;
   if (nombre > 0) return; // on ne touche jamais à des comptes existants
 
   const empreinte = await argon2.hash(motDePasse, { type: argon2.argon2id });
   await sql`
     insert into compte_admin (identifiant, nom_complet, mot_de_passe_hache, role) values
-      ('superviseur',  'Superviseur (démonstration)',  ${empreinte}, 'superviseur'),
-      ('distributeur', 'Distributeur (démonstration)', ${empreinte}, 'distributeur'),
-      ('observateur',  'Observateur (démonstration)',  ${empreinte}, 'observateur')`;
+      ('superviseur',  'Superviseur',  ${empreinte}, 'superviseur'),
+      ('distributeur', 'Distributeur', ${empreinte}, 'distributeur'),
+      ('observateur',  'Observateur',  ${empreinte}, 'observateur')`;
 }

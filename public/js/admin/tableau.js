@@ -36,7 +36,9 @@ async function demarrer() {
     location.href = '/admin/';
     return;
   }
-  document.querySelector('#qui').textContent = `${moi.nomComplet} · ${NOMS_ROLES[moi.role]}`;
+  // « Superviseur · Superviseur » ne sert à rien : le rôle n'est ajouté que s'il diffère du nom.
+  const role = NOMS_ROLES[moi.role];
+  document.querySelector('#qui').textContent = moi.nomComplet === role ? role : `${moi.nomComplet} · ${role}`;
   lancerDecomptes();
 
   const mesOnglets = Object.entries(ONGLETS).filter(([, o]) => o.roles.includes(moi.role));
