@@ -211,6 +211,8 @@ async function toutRemettreAuDepart(tx, config, jetonSession) {
 
   // Les candidats (et leurs photos), les codes et les étudiants.
   await tx`delete from candidat`;
+  await tx`delete from elu_archive`;
+  await tx`delete from reglage where cle = 'annee'`;
   await tx`delete from photo`;
   await tx`delete from participation`;   // déjà vide, par sécurité
   await tx`delete from code_vote`;

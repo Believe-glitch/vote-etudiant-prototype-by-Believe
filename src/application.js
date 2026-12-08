@@ -22,6 +22,7 @@ import { routesAdminScrutins } from './routes/admin-scrutins.js';
 import { routesAdminNettoyage } from './routes/admin-nettoyage.js';
 import { routesAdminImport } from './routes/admin-import.js';
 import { routesAdminCoupons } from './routes/admin-coupons.js';
+import { routesMurPublic, routesMurAdmin } from './routes/mur.js';
 
 const DOSSIER_PAGES = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -157,6 +158,8 @@ export async function construireApplication({ config, sql, journalisation = true
   await app.register(routesAdminNettoyage, { prefix: '/api/admin' });
   await app.register(routesAdminImport, { prefix: '/api/admin' });
   await app.register(routesAdminCoupons, { prefix: '/api/admin' });
+  await app.register(routesMurPublic, { prefix: '/api' });
+  await app.register(routesMurAdmin, { prefix: '/api/admin' });
 
   // --- Tâches régulières --------------------------------------------------
 

@@ -1,7 +1,7 @@
 // Tableau de bord des officiels. Les onglets affichés dépendent du rôle :
 //   appariteur   : Listes officielles (import), Liste des inscrits au vote (lecture seule)
 //   distributeur : Inscription et codes, Coupons, Statistiques
-//   superviseur  : Candidats et séances, Liste des inscrits au vote, Statistiques, Journal, Nettoyage
+//   superviseur  : Candidats et séances, Liste des inscrits au vote, Statistiques, Journal, Mur des élus, Nettoyage
 //   observateur  : les mêmes, en lecture seule
 // Distributeur et superviseur peuvent corriger la liste des inscrits.
 // Le serveur vérifie de toute façon le rôle à chaque action.
@@ -14,6 +14,7 @@ import { afficherJournal } from './journal.js';
 import { afficherNettoyage } from './nettoyage.js';
 import { afficherImport } from './import.js';
 import { afficherCoupons } from './coupons.js';
+import { afficherMur } from './mur.js';
 
 const ONGLETS = {
   import: { titre: 'Listes officielles', roles: ['appariteur'], afficher: afficherImport },
@@ -23,6 +24,7 @@ const ONGLETS = {
   listes: { titre: 'Liste des inscrits au vote', roles: ['appariteur', 'superviseur', 'observateur'], afficher: afficherListes },
   statistiques: { titre: 'Statistiques', roles: ['distributeur', 'superviseur', 'observateur'], afficher: afficherStatistiques },
   journal: { titre: 'Journal', roles: ['superviseur', 'observateur'], afficher: afficherJournal },
+  mur: { titre: 'Mur des élus', roles: ['superviseur', 'observateur'], afficher: afficherMur },
   nettoyage: { titre: 'Nettoyage', roles: ['superviseur'], afficher: afficherNettoyage },
 };
 const NOMS_ROLES = { appariteur: 'Appariteur', superviseur: 'Superviseur', distributeur: 'Distributeur', observateur: 'Observateur' };
