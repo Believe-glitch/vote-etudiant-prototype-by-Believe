@@ -58,6 +58,11 @@ create index if not exists etudiant_par_promotion on etudiant (promotion_id);
 -- ("if not exists" : sans effet si c'est déjà fait.)
 alter table etudiant alter column matricule drop not null;
 alter table etudiant add column if not exists inscrit_le timestamptz;   -- vide : importé d'une liste
+-- « Hors liste » : ajouté par un distributeur alors qu'il n'est pas sur la liste
+-- officielle, avec un motif obligatoire. Visible des témoins et contrôlé par le
+-- superviseur. La mention disparaît s'il apparaît dans une liste importée plus tard.
+alter table etudiant add column if not exists hors_liste boolean not null default false;
+alter table etudiant add column if not exists motif_hors_liste text;
 
 
 -- ---------------------------------------------------------------------

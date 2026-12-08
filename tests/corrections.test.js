@@ -88,7 +88,7 @@ test('annuler un code (distributeur) : il ne marche plus, les votes restent comp
 
 test('retirer un étudiant inscrit par erreur (distributeur)', async () => {
   const promo = await promotionDe(await etudiantDe(sql, L2_LIN, 0));
-  const inscrit = await distributeur.post(`/api/admin/promotions/${promo}/inscrire`, { nom: 'Doublon', prenom: 'Essai' });
+  const inscrit = await distributeur.post(`/api/admin/promotions/${promo}/inscrire`, { nom: 'Doublon', prenom: 'Essai', motif: 'essai' });
   assert.equal(inscrit.statut, 200);
   const id = inscrit.json.etudiantId;
 
@@ -107,7 +107,7 @@ test('retirer un étudiant inscrit par erreur (distributeur)', async () => {
 test('changer de promotion (superviseur) : l’ancien code est supprimé, un nouveau code suit la nouvelle promotion', async () => {
   const promoL2 = await promotionDe(await etudiantDe(sql, L2_LIN, 0));
   const promoL1 = await promotionDe(await etudiantDe(sql, L1_LIN, 0));
-  const inscrit = await distributeur.post(`/api/admin/promotions/${promoL2}/inscrire`, { nom: 'Mauvaise', prenom: 'Promo' });
+  const inscrit = await distributeur.post(`/api/admin/promotions/${promoL2}/inscrire`, { nom: 'Mauvaise', prenom: 'Promo', motif: 'essai' });
   const id = inscrit.json.etudiantId;
 
   assert.equal((await superviseur.post(`/api/admin/etudiants/${id}/changer-promotion`, { promotionId: promoL2, motif: 'erreur' })).statut, 400);

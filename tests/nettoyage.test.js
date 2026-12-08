@@ -163,7 +163,7 @@ test('déconnecter tout le monde, sauf le superviseur', async () => {
 test('tout remettre comme au départ', async () => {
   // Quelques essais : un étudiant inscrit, un candidat ajouté, un vote.
   const promo = (await sql`select promotion_id as id from etudiant where id = ${await etudiantDe(sql, L2_LIN, 0)}`)[0].id;
-  const inscrit = await distributeur.post(`/api/admin/promotions/${promo}/inscrire`, { nom: 'Essai', prenom: 'Temporaire' });
+  const inscrit = await distributeur.post(`/api/admin/promotions/${promo}/inscrire`, { nom: 'Essai', prenom: 'Temporaire', motif: 'essai' });
   assert.equal(inscrit.statut, 200);
   const secretaire = await scrutinDe(sql, { ...L2_LIN, poste: 'SECRETAIRE' });
   assert.equal((await superviseur.post(`/api/admin/scrutins/${secretaire}/candidats`, { nom: 'Candidat d’essai' })).statut, 200);

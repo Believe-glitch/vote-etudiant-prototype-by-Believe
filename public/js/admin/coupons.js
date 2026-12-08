@@ -184,7 +184,7 @@ export async function afficherCoupons(conteneur) {
           <tbody>${lot.coupons.map((c) => `
             <tr data-ligne="${c.etudiantId}">
               <td><input type="checkbox" aria-label="Coupon de ${e(c.nomComplet)} non remis" data-etudiant="${c.etudiantId}" ${c.aVote || !c.actif ? 'disabled' : ''}></td>
-              <td>${deuxChiffres(c.rang, lot.total)}</td><td>${e(c.nomComplet)}</td><td>${e(c.matricule ?? '')}</td>
+              <td>${deuxChiffres(c.rang, lot.total)}</td><td>${e(c.nomComplet)}${c.horsListe ? ' <span class="pastille pastille-hors-liste">Hors liste</span>' : ''}</td><td>${e(c.matricule ?? '')}</td>
               <td data-etat>${c.aVote ? '<span class="pastille pastille-vote">A voté</span>' : c.actif ? 'Remis' : 'Code annulé'}</td>
             </tr>`).join('')}</tbody></table></div>
         <div class="tuiles tuiles-deux">
@@ -283,7 +283,7 @@ function feuilleSignature(promotion, coupons) {
     <p>${e(promotion)} · ${pluriel(coupons.length, 'étudiant', 'étudiants')}</p>
     <div class="feuille-infos"><div>Auditoire :</div><div>Date :</div><div>Distributeur :</div></div>
     <table><thead><tr><th>N°</th><th>Nom et prénom</th><th>Matricule</th><th>Heure</th><th class="colonne-signature">Signature de l’étudiant</th></tr></thead>
-      <tbody>${coupons.map((c) => `<tr><td>${deuxChiffres(c.rang, coupons.length)}</td><td>${e(c.nomComplet)}</td><td>${e(c.matricule ?? '')}</td><td></td><td></td></tr>`).join('')}</tbody></table>
+      <tbody>${coupons.map((c) => `<tr><td>${deuxChiffres(c.rang, coupons.length)}</td><td>${e(c.nomComplet)}${c.horsListe ? ' <em>(hors liste)</em>' : ''}</td><td>${e(c.matricule ?? '')}</td><td></td><td></td></tr>`).join('')}</tbody></table>
     <p class="feuille-note"><strong>Cette liste ne contient aucun code.</strong> Elle peut être montrée aux témoins.
       À la fin de la distribution, les coupons non remis sont rendus et annulés dans le site.</p>
     <div class="feuille-signatures"><div>Signature du distributeur</div><div>Signature d’un témoin</div></div>

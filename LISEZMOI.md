@@ -291,9 +291,15 @@ Le code : `src/services/coupons.js`, `public/js/admin/coupons.js`, tests `tests/
 
 Pour les retardataires, les codes perdus et les absents du jour de la distribution.
 
-- Le distributeur choisit le site, la faculté et la promotion, puis tape le **nom** de l’étudiant
-  (postnom ou prénom obligatoire, matricule facultatif). L’étudiant est ajouté à la **liste de sa
-  promotion** et reçoit son code, affiché une seule fois.
+- Le distributeur choisit le site, la faculté et la promotion, puis **cherche l’étudiant dans la
+  liste officielle** (nom ou matricule) et clique sur *Remettre le code* (affiché une seule fois).
+- **Étudiant hors liste** : s’il n’est vraiment pas sur la liste, *Ajouter hors liste…* demande son
+  nom et un **motif obligatoire** (« inscrit en retard : attestation montrée », « oublié dans la liste
+  du secrétariat », ou autre). Il est marqué **« Hors liste »** : pastille et motif dans la liste,
+  « (hors liste) » sur les listes imprimées. Le superviseur, l’observateur et l’appariteur ont le
+  filtre *Hors liste seulement* et le total pour toute l’université. Si un import de la liste
+  officielle le contient plus tard, la mention disparaît ; sinon, l’import le garde (jamais retiré
+  comme « absent »).
 - Si un nom identique existe déjà dans la promotion, le site prévient : soit c’est la même personne
   (utiliser *Remplacer (perdu)*), soit c’est un homonyme (confirmer).
 - La liste se filtre par nom et s’imprime (liste d’émargement avec une colonne *Signature*).

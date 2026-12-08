@@ -217,6 +217,8 @@ export async function afficherImport(conteneur) {
         ${tableauPromotions()}
         ${blocIncomplet}${blocErreurs}${blocDoublons}
         ${premierImport ? '' : blocNouveaux}${blocCorrections}${blocChangements}${blocBloques}${blocAbsents}
+        ${a.regularises ? `<p class="petit">${pluriel(a.regularises, 'étudiant ajouté hors liste est', 'étudiants ajoutés hors liste sont')} dans ce fichier : la mention « Hors liste » sera retirée.</p>` : ''}
+        ${a.horsListeGardes ? `<p class="petit texte-doux">${pluriel(a.horsListeGardes, 'étudiant ajouté hors liste n’est', 'étudiants ajoutés hors liste ne sont')} pas dans ce fichier : ${a.horsListeGardes > 1 ? 'ils restent' : 'il reste'} inscrit${a.horsListeGardes > 1 ? 's' : ''}, avec la mention « Hors liste ».</p>` : ''}
         ${a.voteOuvert ? '<div class="alerte-or"><strong>Un vote est ouvert : l’import est bloqué</strong> jusqu’à sa fermeture.</div>' : ''}
         <div class="rangee-boutons rangee-droite">
           <button class="bouton bouton-contour" type="button" data-action="annuler">Annuler</button>

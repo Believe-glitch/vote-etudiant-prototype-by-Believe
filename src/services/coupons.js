@@ -122,7 +122,7 @@ export async function preparerCoupons(sql, adminId, promotionId, { refaire = fal
 
     // Les étudiants sans code actif, dans l'ordre alphabétique (celui de la liste de signature).
     const etudiants = await tx`
-      select e.id from etudiant e
+      select e.id, e.hors_liste from etudiant e
       where e.promotion_id = ${promotionId}
         and not exists (select 1 from code_vote co where co.etudiant_id = e.id and co.statut = 'actif')
       order by lower(e.nom), lower(e.postnom), lower(e.prenom), e.id`;
@@ -140,13 +140,13 @@ export async function preparerCoupons(sql, adminId, promotionId, { refaire = fal
       returning id, cree_le`;
 
     const coupons = [];
-    for (const { id } of etudiants) {
+    for (const { id, hors_liste: horsListe } of etudiants) {
       const etudiant = await lireEtudiantPourCode(tx, id);
       const code = await insererNouveauCode(tx, etudiant, adminId, cleSecrete);
       if (!code) continue;   // un code vient de lui être remis au bureau
       const rang = coupons.length + 1;
       await tx`update code_vote set lot_id = ${lot.id}, rang_coupon = ${rang} where id = ${code.id}`;
-      coupons.push({ rang, etudiantId: id, nomComplet: nomComplet(etudiant), matricule: etudiant.matricule, code: code.texte });
+      coupons.push({ rang, etudiantId: id, nomComplet: nomComplet(etudiant), matricule: etudiant.matricule, horsListe, code: code.texte });
     }
     if (coupons.length !== etudiants.length) {
       await tx`update lot_coupons set nombre = ${coupons.length} where id = ${lot.id}`;
@@ -175,7 +175,7 @@ export async function lireLot(sql, lotId) {
   if (!lot) throw new ErreurMetier('Distribution introuvable.', 404);
   const promotion = await lirePromotion(sql, lot.promotion_id);
   const coupons = await sql`
-    select co.rang_coupon, co.statut, co.motif_annulation, e.id as etudiant_id, e.nom, e.postnom, e.prenom, e.matricule,
+    select co.rang_coupon, co.statut, co.motif_annulation, e.id as etudiant_id, e.nom, e.postnom, e.prenom, e.matricule, e.hors_liste,
       exists (select 1 from participation pa where pa.code_id = co.id) as a_vote
     from code_vote co
     join etudiant e on e.id = co.etudiant_id
@@ -195,6 +195,7 @@ export async function lireLot(sql, lotId) {
       etudiantId: c.etudiant_id,
       nomComplet: nomComplet(c),
       matricule: c.matricule,
+      horsListe: c.hors_liste,
       actif: c.statut === 'actif',
       nonRemis: c.motif_annulation === MOTIF_NON_REMIS,
       aVote: c.a_vote,

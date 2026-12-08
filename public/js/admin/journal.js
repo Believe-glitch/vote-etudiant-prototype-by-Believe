@@ -10,7 +10,7 @@ const ACTIONS = {
   coupons_refaits: 'Coupons refaits (impression ratée)',
   coupons_clotures: 'Distribution des coupons clôturée',
   code_remis: 'Code remis à un étudiant',
-  etudiant_inscrit_code_remis: 'Étudiant inscrit et code remis',
+  etudiant_inscrit_code_remis: 'Étudiant ajouté (hors liste) et code remis',
   donnees_demo_codes: 'Codes de démonstration créés',
   code_remplace: 'Code remplacé',
   code_annule: 'Code annulé',

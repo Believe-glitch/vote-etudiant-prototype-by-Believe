@@ -333,7 +333,7 @@ async function comparer(tx, structure, lignesRangees, { refus = [] } = {}) {
   const promotionsDuFichier = [...new Set(gardees.map((l) => l.promotionId))];
   const matriculesDuFichier = gardees.map((l) => l.matricule).filter(Boolean);
   const existants = promotionsDuFichier.length === 0 ? [] : await tx`
-    select e.id, e.promotion_id, e.matricule, e.nom, e.postnom, e.prenom, e.inscrit_le,
+    select e.id, e.promotion_id, e.matricule, e.nom, e.postnom, e.prenom, e.inscrit_le, e.hors_liste,
       exists (select 1 from code_vote co where co.etudiant_id = e.id) as a_un_code,
       exists (select 1 from participation pa join code_vote co on co.id = pa.code_id
               where co.etudiant_id = e.id) as a_vote
@@ -429,9 +429,12 @@ async function comparer(tx, structure, lignesRangees, { refus = [] } = {}) {
     }
   }
 
-  // Les étudiants des promotions du fichier qui n'y sont plus.
+  // Les étudiants des promotions du fichier qui n'y sont plus. Ceux ajoutés
+  // « hors liste » ne sont, par définition, pas dans la liste officielle : on les garde.
+  const horsListeGardes = [...restants.values()]
+    .filter((e) => promotionsDuFichier.includes(e.promotion_id) && e.hors_liste).length;
   const absents = [...restants.values()]
-    .filter((e) => promotionsDuFichier.includes(e.promotion_id))
+    .filter((e) => promotionsDuFichier.includes(e.promotion_id) && !e.hors_liste)
     .map((e) => ({
       etudiantId: e.id, nomComplet: nomComplet(e), matricule: e.matricule,
       promotion: libelle(e.promotion_id), aVote: e.a_vote, aUnCode: e.a_un_code,
@@ -452,7 +455,11 @@ async function comparer(tx, structure, lignesRangees, { refus = [] } = {}) {
     if (entree) entree.actuels += 1;
   }
 
+  // Des étudiants ajoutés hors liste sont dans la liste officielle : la mention disparaît.
+  const regularises = paires.filter((p) => p.etudiant.hors_liste).map((p) => p.etudiant.id);
+
   return {
+    regularises, horsListeGardes,
     nouveaux: nouveaux.map((l) => ({ numero: l.numero, identite: { nom: l.nom, postnom: l.postnom, prenom: l.prenom, matricule: l.matricule },
       nomComplet: l.nomComplet, matricule: l.matricule, promotionId: l.promotionId, promotion: libelle(l.promotionId) })),
     corrections, changements, bloques, absents, inchanges,
@@ -480,6 +487,8 @@ function resumer(comparaison) {
     bloques: couper(comparaison.bloques),
     absents: couper(comparaison.absents),
     inchanges: comparaison.inchanges,
+    regularises: comparaison.regularises.length,
+    horsListeGardes: comparaison.horsListeGardes,
     erreurs: couper(comparaison.erreurs),
     doublons: couper(comparaison.doublons),
   };
@@ -526,6 +535,9 @@ export async function appliquerImport(sql, adminId, { nomFichier, lignes, choix,
           prenom = ${k.identite.prenom}, matricule = ${k.identite.matricule}
         where id = ${k.etudiantId}`;
     }
+    if (c.regularises.length > 0) {
+      await tx`update etudiant set hors_liste = false, motif_hors_liste = null where id in ${tx(c.regularises)}`;
+    }
     const retires = [];
     const gardes = [];
     for (const a of c.absents) {
@@ -544,6 +556,7 @@ export async function appliquerImport(sql, adminId, { nomFichier, lignes, choix,
       retires: retires.length,
       gardes: gardes.length,
       inchanges: c.inchanges,
+      regularises: c.regularises.length,
       ignores: c.erreurs.length + c.doublons.length,
       promotions: c.promotions.map((p) => `${p.libelle} : ${p.etudiants}`),
     };

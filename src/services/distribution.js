@@ -2,9 +2,10 @@
 //
 // Comment ça se passe devant l'officiel :
 //   1. le distributeur choisit le site, la faculté et la promotion ;
-//   2. il tape le nom de l'étudiant (le matricule est facultatif) ;
-//   3. l'étudiant est ajouté à la liste de sa promotion, et son code est
-//      créé et affiché UNE seule fois.
+//   2. il cherche l'étudiant dans la liste officielle et lui remet son code,
+//      affiché UNE seule fois ;
+//   3. si l'étudiant n'est pas sur la liste, il peut l'ajouter « hors liste »,
+//      avec un motif obligatoire (ex. inscrit en retard, attestation montrée).
 //
 // Règles :
 //   - un seul code actif par étudiant (la base l'interdit aussi) ;
@@ -106,7 +107,7 @@ export async function listerPromotion(sql, promotionId) {
   if (!promotion) throw new ErreurMetier('Promotion introuvable.', 404);
 
   const lignes = await sql`
-    select e.id, e.matricule, e.nom, e.postnom, e.prenom, e.inscrit_le,
+    select e.id, e.matricule, e.nom, e.postnom, e.prenom, e.inscrit_le, e.hors_liste, e.motif_hors_liste,
       a.nom_complet as inscrit_par,
       (select cree_le from code_vote where etudiant_id = e.id and statut = 'actif') as code_remis_le,
       (select count(*)::int from code_vote where etudiant_id = e.id and statut = 'annule' and not par_nettoyage) as remplacements,
@@ -131,6 +132,8 @@ export async function listerPromotion(sql, promotionId) {
       nomComplet: nomComplet(l),
       inscritLe: l.inscrit_le,
       inscritPar: l.inscrit_par,
+      horsListe: l.hors_liste,
+      motifHorsListe: l.motif_hors_liste,
       codeRemisLe: l.code_remis_le,
       remplacements: l.remplacements,
       postesVotes: l.postes_votes,
@@ -143,6 +146,8 @@ export async function listerPromotion(sql, promotionId) {
     inscrits: etudiants.length,
     codesRemis: etudiants.filter((e) => e.codeRemisLe).length,
     votants: etudiants.filter((e) => e.postesVotes.length > 0).length,
+    horsListe: etudiants.filter((e) => e.horsListe).length,
+    horsListeUniversite: (await sql`select count(*)::int as n from etudiant where hors_liste`)[0].n,
     etudiants,
   };
 }
@@ -150,6 +155,8 @@ export async function listerPromotion(sql, promotionId) {
 // --- Inscription d'un étudiant et remise de son code -----------------------
 
 export async function inscrireEtRemettreCode(sql, adminId, promotionId, identite, cleSecrete) {
+  const motif = nettoyerNom(identite.motif);
+  if (motif.length < 3) throw new ErreurMetier('Indiquez pourquoi l’étudiant n’est pas sur la liste officielle (motif obligatoire).');
   const nom = nettoyerNom(identite.nom);
   const postnom = nettoyerNom(identite.postnom);
   const prenom = nettoyerNom(identite.prenom);
@@ -177,14 +184,14 @@ export async function inscrireEtRemettreCode(sql, adminId, promotionId, identite
     }
 
     const [etudiant] = await tx`
-      insert into etudiant (promotion_id, matricule, nom, postnom, prenom, inscrit_le, inscrit_par)
-      values (${promotionId}, ${matricule}, ${nom}, ${postnom}, ${prenom}, now(), ${adminId})
+      insert into etudiant (promotion_id, matricule, nom, postnom, prenom, inscrit_le, inscrit_par, hors_liste, motif_hors_liste)
+      values (${promotionId}, ${matricule}, ${nom}, ${postnom}, ${prenom}, now(), ${adminId}, true, ${motif})
       returning id`;
     const fiche = await lireEtudiantPourCode(tx, etudiant.id);
     const code = await insererNouveauCode(tx, fiche, adminId, cleSecrete);
     await noterAuJournal(tx, adminId, 'etudiant_inscrit_code_remis', {
       etudiantId: etudiant.id, nom: nomComplet({ nom, postnom, prenom }),
-      promotionId, campusId: fiche.campus_id,
+      promotionId, campusId: fiche.campus_id, horsListe: true, motif,
     });
     return { etudiantId: etudiant.id, nomComplet: nomComplet({ nom, postnom, prenom }), code: code.texte };
   });
