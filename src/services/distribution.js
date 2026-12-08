@@ -233,7 +233,7 @@ export async function remplacerCode(sql, adminId, etudiantId, motif, cleSecrete)
   });
 }
 
-async function lireEtudiantPourCode(tx, etudiantId) {
+export async function lireEtudiantPourCode(tx, etudiantId) {
   const [etudiant] = await tx`
     select e.id, e.matricule, e.nom, e.postnom, e.prenom, pr.niveau, pr.campus_id,
       f.sigle as sigle_faculte, c.sigle as sigle_campus
@@ -249,7 +249,7 @@ async function lireEtudiantPourCode(tx, etudiantId) {
 // Tire un code au hasard et l'enregistre. Si par un hasard extraordinaire
 // le même code existait déjà (1 chance sur des centaines de millions), on
 // en tire un autre. Renvoie null si l'étudiant a déjà un code actif.
-async function insererNouveauCode(tx, etudiant, adminId, cleSecrete) {
+export async function insererNouveauCode(tx, etudiant, adminId, cleSecrete) {
   const prefixe = prefixeCode({
     niveau: etudiant.niveau,
     sigleFaculte: etudiant.sigle_faculte,

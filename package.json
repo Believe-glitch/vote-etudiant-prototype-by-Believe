@@ -21,6 +21,7 @@
     "argon2": "^0.45.2",
     "fastify": "^5.12.8",
     "postgres": "^3.4.9",
+    "qrcode": "^1.5.4",
     "read-excel-file": "^9.3.25"
   }
 }

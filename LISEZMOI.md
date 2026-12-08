@@ -265,9 +265,31 @@ CP, CPA et secrétaire de la nouvelle promotion sont créés tout seuls.
 
 ## 9. La remise des codes
 
-> **Méthode provisoire.** Cette façon de remettre les codes sert à la démonstration.
-> Elle sera améliorée après les essais : par exemple partir de la liste officielle de
-> chaque promotion (fournie par l’appariteur) et vérifier la carte d’étudiant avant la remise.
+Deux façons de remettre les codes, toutes deux réservées au **distributeur** :
+
+### a) Les coupons, pour toute une promotion (onglet *Coupons*)
+
+1. **Préparer les coupons** : un code est créé d’un coup pour chaque étudiant de la promotion qui
+   n’en a pas encore (par exemple après l’import de la liste officielle). **Les codes ne s’affichent
+   qu’une fois**, le temps d’imprimer.
+2. **Imprimer** :
+   - *les coupons* : 8 par page A4, à découper. Chacun porte le nom, la promotion, **le code**,
+     un QR code qui ouvre le site (il ne contient pas le code), 3 étapes et « Code personnel » ;
+   - *la liste de signature* : N°, nom, matricule, heure, signature. **Aucun code dessus**.
+   Puis cliquer sur *J’ai imprimé*. Le site prévient si on quitte la page avant.
+3. **Dans l’auditoire** : appeler l’étudiant, vérifier sa carte, lui donner **son** coupon, le faire signer.
+4. **Clôturer la distribution** : cocher les coupons **non remis** (pas de signature). Leurs codes sont
+   annulés tout de suite. Un absent reçoit plus tard un nouveau code au bureau (méthode b).
+
+Règles : une seule distribution en cours par promotion ; si l’impression a raté, *Refaire les coupons*
+annule les codes du lot raté (sauf un code qui a déjà voté) et en crée de nouveaux ; un coupon qui a
+déjà servi à voter ne peut pas être déclaré « non remis ». Les codes annulés de cette façon ne
+comptent pas comme des « codes remplacés » dans les statistiques. Tout est noté au journal.
+Le code : `src/services/coupons.js`, `public/js/admin/coupons.js`, tests `tests/coupons.test.js`.
+
+### b) Un par un, au bureau (onglet *Inscription et codes*)
+
+Pour les retardataires, les codes perdus et les absents du jour de la distribution.
 
 - Le distributeur choisit le site, la faculté et la promotion, puis tape le **nom** de l’étudiant
   (postnom ou prénom obligatoire, matricule facultatif). L’étudiant est ajouté à la **liste de sa

@@ -30,10 +30,9 @@ export async function afficherListes(conteneur, moi) {
   const structure = await api('/api/structure');
 
   conteneur.innerHTML = `
-    ${estDistributeur ? `<p class="note-provisoire petit sans-impression" role="note">
-      <strong>Méthode provisoire.</strong> Cette façon de remettre les codes sert à la démonstration.
-      Elle sera améliorée après les essais (par exemple : partir de la liste officielle de chaque promotion
-      et vérifier la carte d’étudiant).
+    ${estDistributeur ? `<p class="petit texte-doux sans-impression">
+      Ici, on remet les codes un par un, au bureau (retardataires, codes perdus, étudiants absents le jour
+      de la distribution). Pour toute une promotion à la fois, utilisez l’onglet <a href="#coupons">Coupons</a>.
     </p>` : ''}
     <section class="carte carte-simple sans-impression">
       <h2>${estDistributeur ? '1. Choisir la promotion de l’étudiant' : 'Choisir une promotion'}</h2>
