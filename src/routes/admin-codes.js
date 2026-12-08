@@ -31,7 +31,7 @@ export async function routesAdminCodes(app) {
   // La liste d'une promotion : visible par tous les officiels (les témoins
   // peuvent ainsi vérifier qu'il n'y a pas d'étudiants inventés).
   app.get('/promotions/:id/etudiants', {
-    preHandler: app.exigerRole('distributeur', 'superviseur', 'observateur'),
+    preHandler: app.exigerRole('appariteur', 'distributeur', 'superviseur', 'observateur'),
     schema: schemaEtudiant,
   }, async (requete) => listerPromotion(sql, requete.params.id));
 

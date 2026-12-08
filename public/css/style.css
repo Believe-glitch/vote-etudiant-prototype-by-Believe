@@ -843,3 +843,41 @@ dialog.choix-mode::backdrop { background: rgba(3, 10, 25, 0.78); backdrop-filter
 @media (min-width: 760px) {
   .bouton-filtrer { display: none; }
 }
+
+/* --- Import de la liste officielle (appariteur) --------------------------- */
+.zone-depot {
+  border: 2px dashed var(--trait-fort); border-radius: 14px; padding: 1.75rem 1rem;
+  text-align: center; background: var(--bleu-fond); transition: border-color 0.15s ease;
+}
+.zone-depot.survol { border-color: var(--bleu); }
+.zone-depot p { margin: 0.4rem 0 1rem; color: var(--texte-doux); }
+.invisible { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rangee-centree { justify-content: center; }
+.rangee-droite { justify-content: flex-end; margin-top: 1rem; }
+.alerte-or {
+  border-left: 4px solid var(--or); background: var(--or-fond); color: var(--texte);
+  border-radius: 8px; padding: 0.65rem 0.8rem; margin: 0.75rem 0; font-size: 0.92rem;
+}
+.entete-carte { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.entete-carte h2 { margin: 0; }
+.etiquette-fichier { background: var(--fond-2); border-radius: 8px; padding: 0.3rem 0.65rem; font-size: 0.88rem; overflow-wrap: anywhere; }
+.tuiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin: 0.9rem 0; }
+@media (min-width: 760px) { .tuiles { grid-template-columns: repeat(4, 1fr); } }
+.tuile { border: 1px solid var(--trait); border-radius: 12px; padding: 0.75rem 0.9rem; background: var(--carte); }
+.tuile b { display: block; font-size: 1.6rem; line-height: 1.1; }
+.tuile span { font-size: 0.85rem; color: var(--texte-doux); }
+.tuile-ok b { color: var(--ok-texte); }
+.tuile-bleu b { color: var(--bleu-texte); }
+.tuile-rouge b { color: var(--alerte-texte); }
+.tuile-gris b { color: var(--texte-doux); }
+.ligne-site td { background: var(--bleu-fond); font-weight: 600; }
+.bloc-diff { border: 1px solid var(--trait); border-left-width: 5px; border-radius: 12px; padding: 0.75rem 0.9rem; margin: 0.75rem 0; }
+.bloc-diff h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+.bloc-diff ul { margin: 0.3rem 0 0; padding-left: 1.1rem; line-height: 1.7; }
+.diff-plus { border-left-color: var(--ok-texte); }
+.diff-modif { border-left-color: var(--bleu); }
+.diff-retire { border-left-color: var(--alerte); }
+.texte-barre { text-decoration: line-through; color: var(--texte-doux); }
+.case-inline { display: inline-flex; align-items: center; gap: 0.35rem; margin-left: 0.4rem; cursor: pointer; }
+.case-inline input { width: 1.05rem; height: 1.05rem; }
+.details-liste summary { cursor: pointer; font-weight: 600; margin: 0.3rem 0 0 1.1rem; color: var(--bleu-texte); }
