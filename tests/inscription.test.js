@@ -38,7 +38,7 @@ test('la liste de la promotion montre l’étudiant, jamais son code', async () 
   assert.equal(liste.statut, 200);
   const ligne = liste.json.etudiants.find((e) => e.nomComplet === 'Nzuzi Ange');
   assert.ok(ligne.codeRemisLe);
-  assert.equal(ligne.inscritPar, 'Distributeur (démonstration)');
+  assert.equal(ligne.inscritPar, 'Distributeur');
   assert.ok(!JSON.stringify(liste.json).includes(r.json.code));
   // Les numéros suivent l'ordre alphabétique.
   assert.deepEqual(liste.json.etudiants.map((e) => e.numero), liste.json.etudiants.map((_, i) => i + 1));
