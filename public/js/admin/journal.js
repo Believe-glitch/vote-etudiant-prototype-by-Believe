@@ -6,6 +6,9 @@ import { api, e, formaterDateHeure } from '../commun.js';
 const ACTIONS = {
   connexion_officiel: 'Connexion à l’espace officiels',
   liste_importee: 'Liste officielle importée',
+  mur_demo_active: 'Mur des élus : démonstration activée',
+  mur_demo_desactivee: 'Mur des élus : démonstration désactivée',
+  nouvelle_annee: 'Nouvelle année académique commencée',
   coupons_prepares: 'Coupons préparés',
   coupons_refaits: 'Coupons refaits (impression ratée)',
   coupons_clotures: 'Distribution des coupons clôturée',

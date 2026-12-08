@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b4fa3">
+  <title>Mur des élus – URKIMeVote</title>
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/images/icone-180.png?v=2">
+  <script src="/js/theme.js?v=3"></script>
+  <link rel="stylesheet" href="/css/style.css?v=8">
+  <script type="module" src="/js/elus.js"></script>
+</head>
+<body>
+  <header class="entete">
+    <div class="entete-contenu">
+      <a class="logo" href="/" aria-label="URKIMeVote, retour à l’accueil">
+        <span class="entete-ecusson"><img src="/images/ecusson-urkim-144.webp" alt="" width="129" height="144"></span>
+        <span class="logo-mot" aria-hidden="true">URKIM<span class="logo-accent">e</span><svg class="logo-tel" viewBox="0 -12 70 116" aria-hidden="true"><rect class="tel-trait" x="6" y="4" width="52" height="96" rx="13"/><line class="tel-trait tel-fin" x1="26" y1="15" x2="38" y2="15"/><circle class="tel-plein" cx="32" cy="87" r="3.2"/><path class="tel-halo" d="M20 39 L31 62 L62 -6"/><path class="tel-v" d="M20 39 L31 62 L62 -6"/></svg>ote</span>
+      </a>
+      <button class="bouton-theme bouton-theme-mobile" type="button" aria-pressed="false" aria-label="Passer en mode sombre"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+      <button class="bouton-menu" type="button" aria-expanded="false" aria-controls="menu-principal" aria-label="Ouvrir le menu"><span></span><span></span><span></span></button>
+      <nav id="menu-principal" class="navigation" aria-label="Menu principal">
+        <div class="navigation-liens">
+          <a href="/">Accueil</a>
+          <a href="/candidats">Candidats</a>
+          <a href="/resultats">Résultats</a>
+          <a href="/elus">Élus</a>
+          <a href="/regles">Règles</a>
+          <a href="/apropos">À propos</a>
+        </div>
+        <div class="navigation-actions">
+          <a class="lien-officiels" href="/admin/">Espace officiels</a>
+          <button class="bouton-theme" type="button" aria-pressed="false" aria-label="Passer en mode sombre"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span class="theme-texte">Mode sombre</span><span class="interrupteur" aria-hidden="true"></span></button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1>Mur des élus</h1>
+    <p class="texte-doux">Les étudiants élus par leurs camarades. Chaque nom apparaît ici dès que le superviseur dévoile le résultat.</p>
+
+    <div id="bandeau-demo" class="bandeau-demo cache" role="note">
+      <strong>Démonstration</strong> : ces élus sont fictifs, pour montrer à quoi ressemblera cette page.
+      Les vrais élus apparaîtront après les élections.
+    </div>
+
+    <div class="mur-annees" id="mur-annees"></div>
+
+    <section id="mur-contenu" aria-live="polite"><p class="texte-doux">Chargement…</p></section>
+
+    <h2 class="section">Anciens élus</h2>
+    <section id="mur-anciens"></section>
+  </main>
+
+  <footer class="pied">
+    <div class="pied-contenu">
+      <div class="pied-marque">
+        <a class="logo" href="/" aria-label="URKIMeVote, retour à l’accueil"><span class="logo-mot" aria-hidden="true">URKIM<span class="logo-accent">e</span><svg class="logo-tel" viewBox="0 -12 70 116" aria-hidden="true"><rect class="tel-trait" x="6" y="4" width="52" height="96" rx="13"/><line class="tel-trait tel-fin" x1="26" y1="15" x2="38" y2="15"/><circle class="tel-plein" cx="32" cy="87" r="3.2"/><path class="tel-halo" d="M20 39 L31 62 L62 -6"/><path class="tel-v" d="M20 39 L31 62 L62 -6"/></svg>ote</span></a>
+        <p>Le site de vote des élections étudiantes de l’Université Révérend Kim.</p>
+      </div>
+      <nav class="pied-colonne" aria-label="Pages du site">
+        <p class="pied-titre">Le site</p>
+        <a href="/">Accueil</a>
+        <a href="/candidats">Candidats</a>
+        <a href="/resultats">Résultats</a>
+        <a href="/elus">Mur des élus</a>
+        <a href="/regles">Règles du vote</a>
+        <a href="/apropos">À propos</a>
+      </nav>
+      <div class="pied-colonne">
+        <p class="pied-titre">Officiels</p>
+        <a href="/admin/">Espace officiels</a>
+        <p class="pied-titre pied-titre-suite">Université</p>
+        <div class="pied-universite">
+          <span class="pied-ecusson-fond"><img class="pied-ecusson" src="/images/ecusson-urkim-144.webp" alt="Écusson de l’Université Révérend Kim" width="129" height="144"></span>
+          <span>Université Révérend Kim<br>Lingwala · N’djili</span>
+        </div>
+      </div>
+    </div>
+    <div class="pied-bas-fond"><div class="pied-bas">
+      <p>Élections étudiantes · Lingwala et N’djili</p>
+      <p>© 2026 URKIMeVote · Conçu et développé par Believe Mukengeshayi Kadima</p>
+    </div></div>
+  </footer>
+</body>
+</html>

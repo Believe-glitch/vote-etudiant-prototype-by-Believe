@@ -275,3 +275,34 @@ create or replace trigger journal_sans_modification
 create or replace trigger journal_sans_vidage
   before truncate on journal
   for each statement execute function journal_interdire_modification();
+
+
+-- ---------------------------------------------------------------------
+-- 8. Le Mur des élus
+-- ---------------------------------------------------------------------
+
+-- Quelques réglages du site, modifiables par le superviseur :
+--   annee              : { libelle: '2026-2027', debut: date } — l'année académique en cours ;
+--                        le mur montre les résultats dévoilés depuis « debut » ;
+--   demo_mur_des_elus  : true / false — montrer des élus fictifs (démonstration).
+create table if not exists reglage (
+  cle     text primary key,
+  valeur  jsonb not null
+);
+
+-- Les élus des années passées, copiés quand le superviseur commence une
+-- nouvelle année. Une copie (et non un lien) : ils restent sur le mur même si
+-- les scrutins de cette année-là sont nettoyés plus tard.
+create table if not exists elu_archive (
+  id         serial primary key,
+  annee      text not null,                 -- ex. 2026-2027
+  poste      text not null check (poste in ('CP', 'CPA', 'SECRETAIRE', 'PRESIDENCE')),
+  rang       int  not null default 1,       -- présidence : 1 = président, 2 = vice-président
+  promotion  text,                          -- ex. « L2 Sciences informatiques · Lingwala »
+  campus_id  int,
+  faculte_id int,
+  nom        text not null,
+  slogan     text not null default '',
+  photo_id   int references photo(id) on delete set null,
+  elu_le     timestamptz
+);

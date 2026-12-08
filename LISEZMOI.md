@@ -385,6 +385,28 @@ Le code est dans `src/services/import-liste.js` (lecture, comparaison, enregistr
 
 ---
 
+## 10 bis. Le Mur des élus
+
+Page publique **/elus** (lien « Élus » dans le menu) : les étudiants élus par leurs camarades.
+
+- **Année en cours** : la présidence (président(e) et vice-président(e), en grandes cartes), puis les
+  délégués de chaque promotion (CP, CPA, secrétaire), avec un filtre site → faculté → promotion.
+  **Rien à remplir à la main** : un élu apparaît dès que son résultat est dévoilé (un second tour
+  remplace le premier). La page se met à jour toute seule.
+- **Anciens élus** : au départ, le message « Ici seront présentés tous les candidats élus à partir
+  de l’année académique 2026-2027 ». Ensuite, un choix d’année.
+- **Onglet *Mur des élus* (superviseur ; l’observateur voit sans modifier)** :
+  - **Démonstration** : activer / désactiver des élus **fictifs** (tirés des candidats de démo, avec
+    une année passée fictive). Un bandeau « Démonstration » prévient les visiteurs ; tant qu’elle est
+    activée, les vrais élus ne sont pas affichés ;
+  - **Clôturer l’année et commencer la suivante** : les élus de l’année sont copiés dans « Anciens élus »,
+    puis le mur repart de zéro (seuls les résultats dévoilés ensuite comptent). Impossible pendant un
+    vote ouvert ; noté au journal.
+- *Tout remettre comme au départ* (Nettoyage) vide aussi les archives et revient à l’année en cours.
+
+Le code : `src/services/mur-des-elus.js`, `src/routes/mur.js`, `public/elus.html`, `public/js/elus.js`,
+`public/js/admin/mur.js`. Les tests : `tests/mur.test.js`.
+
 ## 11. Le nettoyage (superviseur)
 
 Onglet *Nettoyage*, réservé au superviseur, pour remettre le site en ordre après des essais :
