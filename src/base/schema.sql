@@ -112,6 +112,31 @@ create unique index if not exists un_seul_code_actif
 -- il ne compte pas dans les « remplacements ».
 alter table code_vote add column if not exists par_nettoyage boolean not null default false;
 
+-- Les coupons : le distributeur prépare d'un coup les codes de toute une
+-- promotion, les imprime sur des coupons à découper, les remet dans
+-- l'auditoire contre signature, puis « clôture » : les coupons non remis
+-- sont annulés. Un lot = une impression pour une promotion.
+--   en_distribution : imprimé, en cours de remise ;
+--   cloture         : distribution finie (non remis annulés) ;
+--   refait          : impression ratée, remplacée par un nouveau lot.
+create table if not exists lot_coupons (
+  id            serial primary key,
+  promotion_id  int  not null references promotion(id),
+  statut        text not null default 'en_distribution' check (statut in ('en_distribution', 'cloture', 'refait')),
+  nombre        int  not null default 0,          -- coupons imprimés
+  non_remis     int,                               -- connu à la clôture
+  cree_par      int  not null references compte_admin(id),
+  cree_le       timestamptz not null default now(),
+  cloture_par   int  references compte_admin(id),
+  cloture_le    timestamptz
+);
+-- Une seule distribution en cours par promotion.
+create unique index if not exists un_seul_lot_en_cours
+  on lot_coupons (promotion_id) where statut = 'en_distribution';
+-- Le code imprimé sur un coupon : son lot et son numéro (N° 01 / 42).
+alter table code_vote add column if not exists lot_id int references lot_coupons(id);
+alter table code_vote add column if not exists rang_coupon int;
+
 
 -- ---------------------------------------------------------------------
 -- 4. Les scrutins, les séances et les candidats

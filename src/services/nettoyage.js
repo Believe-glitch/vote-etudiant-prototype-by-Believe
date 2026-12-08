@@ -214,6 +214,7 @@ async function toutRemettreAuDepart(tx, config, jetonSession) {
   await tx`delete from photo`;
   await tx`delete from participation`;   // déjà vide, par sécurité
   await tx`delete from code_vote`;
+  await tx`delete from lot_coupons`;
   await tx`delete from etudiant`;
 
   // On remet la démonstration (les scrutins et leurs séances sont gardés).

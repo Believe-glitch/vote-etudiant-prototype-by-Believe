@@ -793,10 +793,6 @@ label.case input[type="checkbox"] { width: 18px; height: 18px; accent-color: var
 }
 
 /* Note « méthode provisoire » (remise des codes) */
-.note-provisoire {
-  border-left: 5px solid var(--or); background: var(--or-fond); color: var(--texte);
-  padding: 0.7rem 1rem; border-radius: 10px; margin: 0 0 1rem;
-}
 
 /* Fenêtre « Corriger » : une liste de choix */
 .liste-choix { display: grid; gap: 0.5rem; }
@@ -881,3 +877,73 @@ dialog.choix-mode::backdrop { background: rgba(3, 10, 25, 0.78); backdrop-filter
 .case-inline { display: inline-flex; align-items: center; gap: 0.35rem; margin-left: 0.4rem; cursor: pointer; }
 .case-inline input { width: 1.05rem; height: 1.05rem; }
 .details-liste summary { cursor: pointer; font-weight: 600; margin: 0.3rem 0 0 1.1rem; color: var(--bleu-texte); }
+
+/* --- Coupons de code (distributeur) ----------------------------------------- */
+.ligne-promotion {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem;
+  border: 1px solid var(--trait); border-radius: 12px; padding: 0.75rem 0.9rem; margin: 0.6rem 0;
+}
+.ligne-promotion-titre { font-weight: 600; }
+.ligne-promotion .pastille { margin-left: 0.35rem; }
+.tuiles-deux { grid-template-columns: repeat(2, 1fr) !important; }
+.tableau-cloture td:first-child, .tableau-cloture th:first-child { width: 6.5rem; text-align: center; }
+.tableau-cloture input { width: 1.15rem; height: 1.15rem; }
+.tableau-cloture .ligne-non-remise td { background: var(--alerte-fond); }
+.apercu-coupons { border: 1px solid var(--trait); border-radius: 12px; padding: 0.75rem; background: #fff; color: #0b1220; overflow-x: auto; }
+.apercu-coupons .page-coupons { min-width: 620px; }
+
+/* Les coupons (à l'écran dans l'aperçu, et sur le papier) */
+.page-coupons { display: grid; grid-template-columns: 1fr 1fr; }
+.coupon {
+  border: 1.5px dashed #94a3b8; margin: -0.75px; padding: 0.7rem 0.85rem;
+  display: flex; flex-direction: column; gap: 0.35rem; color: #0b1220; background: #fff; break-inside: avoid;
+}
+.coupon-haut { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: #64748b; }
+.coupon-haut img { height: 1.35rem; width: auto; }
+.coupon-nom { font-weight: 700; font-size: 0.98rem; }
+.coupon-promotion { font-size: 0.78rem; color: #475569; }
+.coupon-code {
+  background: #0d2b5e; color: #fff; border-radius: 8px; border-bottom: 3px solid #f2b705;
+  font-family: Consolas, 'Courier New', monospace; font-weight: 700; font-size: 1.2rem; letter-spacing: 0.08em;
+  text-align: center; padding: 0.4rem 0.5rem;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.coupon-bas { display: flex; gap: 0.6rem; align-items: center; }
+.coupon-qr { width: 4.2rem; flex: none; }
+.coupon-qr svg { width: 100%; height: auto; display: block; }
+.coupon-bas ol { margin: 0; padding-left: 1rem; font-size: 0.72rem; line-height: 1.45; }
+.coupon-secret { font-size: 0.68rem; color: #b91c1c; font-weight: 600; }
+
+/* La zone d'impression dédiée : invisible à l'écran */
+.zone-impression { display: none; }
+.feuille-entete { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #f2b705; padding-bottom: 6px; margin-bottom: 10px; text-align: right; font-size: 10pt; }
+.feuille-entete img { height: 28px; width: auto; }
+.feuille-entete .feuille-ecusson { height: 48px; }
+.feuille-pied { margin-top: 6px; font-size: 8.5pt; color: #475569; }
+.feuille-signature h1 { font-size: 16pt; margin: 6px 0 2px; }
+.feuille-infos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 10px 0 12px; font-size: 10pt; }
+.feuille-infos div { border-bottom: 1px solid #94a3b8; padding: 14px 0 2px; }
+.feuille-signature table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+.feuille-signature th { text-align: left; border-bottom: 2px solid #000; padding: 4px 6px; }
+.feuille-signature td { border: 1px solid #94a3b8; height: 28px; padding: 0 6px; }
+.feuille-note { font-size: 9.5pt; background: #fff7db; border-left: 4px solid #f2b705; padding: 6px 8px; margin-top: 10px; }
+.feuille-signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 34px; font-size: 10pt; }
+.feuille-signatures div { border-top: 1px solid #475569; padding-top: 4px; }
+
+@media print {
+  body.impression-dediee > *:not(.zone-impression) { display: none !important; }
+  body.impression-dediee .zone-impression { display: block; }
+  .feuille { break-after: page; color: #000; }
+  .feuille:last-child { break-after: auto; }
+  .feuille-coupons .page-coupons { grid-template-rows: repeat(4, 59mm); }
+  .feuille-coupons .coupon { padding: 2.5mm 4mm; gap: 1mm; overflow: hidden; }
+  .feuille-coupons .coupon-haut { font-size: 7.5pt; }
+  .feuille-coupons .coupon-haut img { height: 5mm; }
+  .feuille-coupons .coupon-nom { font-size: 11pt; }
+  .feuille-coupons .coupon-promotion { font-size: 8pt; }
+  .feuille-coupons .coupon-code { font-size: 14pt; padding: 1.5mm 2mm; }
+  .feuille-coupons .coupon-qr { width: 17mm; }
+  .feuille-coupons .coupon-bas ol { font-size: 8pt; }
+  .feuille-coupons .coupon-secret { font-size: 7.5pt; }
+  .feuille-signature td { height: 9mm; }
+}
