@@ -5,6 +5,7 @@ import { api, e, formaterDateHeure } from '../commun.js';
 
 const ACTIONS = {
   connexion_officiel: 'Connexion à l’espace officiels',
+  liste_importee: 'Liste officielle importée',
   code_remis: 'Code remis à un étudiant',
   etudiant_inscrit_code_remis: 'Étudiant inscrit et code remis',
   donnees_demo_codes: 'Codes de démonstration créés',
@@ -51,6 +52,15 @@ function resume(details, nomsSites) {
   if (details.codes !== undefined) morceaux.push(`${details.codes} code${details.codes > 1 ? 's' : ''}`);
   if (details.sessions !== undefined) morceaux.push(`${details.sessions} session${details.sessions > 1 ? 's' : ''} fermée${details.sessions > 1 ? 's' : ''}`);
   if (details.etudiants !== undefined) morceaux.push(`${details.etudiants} étudiants, ${details.candidats} candidats`);
+  // Résumé d'un import de la liste officielle
+  if (details.fichier) {
+    morceaux.push(`fichier ${details.fichier}`);
+    const s = (n) => (n > 1 ? 's' : '');
+    if (details.ajoutes) morceaux.push(`${details.ajoutes} ajouté${s(details.ajoutes)}`);
+    if (details.corriges) morceaux.push(`${details.corriges} corrigé${s(details.corriges)}`);
+    if (details.changesDePromotion) morceaux.push(`${details.changesDePromotion} changé${s(details.changesDePromotion)} de promotion`);
+    if (details.retires) morceaux.push(`${details.retires} retiré${s(details.retires)}`);
+  }
   return morceaux.join(' · ');
 }
 

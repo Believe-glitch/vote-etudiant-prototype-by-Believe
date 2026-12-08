@@ -64,7 +64,8 @@ alter table etudiant add column if not exists inscrit_le timestamptz;   -- vide 
 -- 2. Les comptes des officiels
 -- ---------------------------------------------------------------------
 
--- Trois rôles, jamais mélangés :
+-- Quatre rôles, jamais mélangés :
+--   appariteur   : importe la liste officielle des étudiants (qui peut voter)
 --   superviseur  : candidats, ouverture des votes, dévoilement des résultats
 --   distributeur : création et remise des codes
 --   observateur  : consulte tout, ne modifie rien (commission, témoins)
@@ -76,6 +77,10 @@ create table if not exists compte_admin (
   role                text not null check (role in ('superviseur', 'distributeur', 'observateur')),
   actif               boolean not null default true
 );
+-- Le rôle « appariteur » est arrivé après : on met la règle à jour.
+alter table compte_admin drop constraint if exists compte_admin_role_check;
+alter table compte_admin add constraint compte_admin_role_check
+  check (role in ('appariteur', 'superviseur', 'distributeur', 'observateur'));
 
 -- Le distributeur qui a inscrit l'étudiant (vide : importé d'une liste).
 alter table etudiant add column if not exists inscrit_par int references compte_admin(id);

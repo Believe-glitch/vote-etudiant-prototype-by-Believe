@@ -68,11 +68,13 @@ Le circuit de travail : **VS Code → GitHub → Render → Neon**.
 
 | Identifiant | Rôle | Adresse |
 |---|---|---|
+| `appariteur` | Import de la liste officielle des étudiants | <http://localhost:3000/admin/> |
 | `superviseur` | Candidats, ouverture des votes, dévoilement | <http://localhost:3000/admin/> |
 | `distributeur` | Remise des codes | <http://localhost:3000/admin/> |
 | `observateur` | Consulte tout, ne modifie rien | <http://localhost:3000/admin/> |
 
-Le mot de passe des trois comptes est celui que tu as mis dans `DEMO_MOT_DE_PASSE`.
+Le mot de passe des quatre comptes est celui que tu as mis dans `DEMO_MOT_DE_PASSE`.
+Le compte `appariteur` est ajouté tout seul au démarrage s’il manque (sans toucher aux autres comptes).
 
 ---
 
@@ -240,7 +242,7 @@ Pour changer une règle du vote, regarde d’abord dans `services/`.
 npm run creer-admin -- jean.kabeya "Jean Kabeya" distributeur
 ```
 
-Le mot de passe est demandé au clavier. Rôles possibles : `superviseur`, `distributeur`, `observateur`.
+Le mot de passe est demandé au clavier. Rôles possibles : `appariteur`, `superviseur`, `distributeur`, `observateur`.
 
 **Ajouter une faculté, une promotion ou des étudiants** : dans Neon, **SQL Editor**, par exemple :
 
@@ -287,7 +289,7 @@ CP, CPA et secrétaire de la nouvelle promotion sont créés tout seuls.
 - La colonne **A voté** montre pour quels postes l’étudiant a déjà voté (✓ CP, ✓ CPA…), jamais
   **pour qui**. Au remplacement d’un code perdu, le site rappelle les postes déjà votés : le
   nouveau code ne pourra pas revoter pour eux.
-- L’observateur consulte les listes, sans pouvoir les modifier.
+- L’observateur consulte les listes, sans pouvoir les modifier (l’appariteur aussi).
 - Côté étudiant, les **tirets du code se placent tout seuls**, dès qu’une partie est finie (comme
   les « / » d’une date de carte bancaire) : il tape `L2INF`, le tiret apparaît ; puis `LIN`, le
   second tiret apparaît (les sites LIN et NDJI sont reconnus). Sous le champ, une aide vérifie en
@@ -298,6 +300,36 @@ CP, CPA et secrétaire de la nouvelle promotion sont créés tout seuls.
 - En démonstration, la plupart des étudiants fictifs ont déjà reçu leur code ; les deux derniers
   de chaque promotion pas encore. Les candidats fictifs ont un portrait dessiné (dossier
   `src/base/photos-demo`) ; un vrai candidat reçoit sa vraie photo depuis l’onglet *Candidats et séances*.
+
+### L’import de la liste officielle (appariteur)
+
+L’appariteur importe la liste des étudiants envoyée par le secrétariat (onglet *Listes officielles*) :
+
+1. **Déposer le fichier** : Excel (`.xlsx`) ou CSV. Le bouton *Télécharger le modèle Excel* donne
+   `public/modeles/modele-liste-urkimevote.xlsx` (colonnes Nom, Postnom, Prénom, Matricule, Niveau,
+   Faculté, Filière, Site, avec un exemple et un mode d’emploi). Le site trouve tout seul la ligne des
+   titres, même s’il y a un titre au-dessus, et reconnaît les titres courants (« POST-NOM », « PROMOTION »…).
+2. **Compléter ce qui manque** : si le site, la faculté ou le niveau ne sont pas dans le fichier (une liste
+   d’une seule promotion, avec juste les noms), la page les demande une fois pour tout le fichier.
+3. **L’aperçu** (rien n’est encore enregistré) :
+   - les **lignes ignorées** (nom manquant, site inconnu, promotion inconnue…) et les **doublons** ;
+   - les **nouveaux étudiants**, les **corrections** de nom, les **changements de promotion** ;
+   - les **étudiants absents du fichier** : ils sont retirés de la liste (case à décocher pour les garder),
+     sauf ceux qui **ont déjà voté**, toujours gardés ;
+   - une alerte si le fichier contient beaucoup moins d’étudiants que la liste actuelle.
+4. **Appliquer** : tout est enregistré d’un coup et noté au journal (« Liste officielle importée »).
+
+Règles importantes :
+- le **matricule est facultatif**. S’il est là, il reconnaît l’étudiant même si son nom a changé. Sinon,
+  le site compare les noms, et un nom presque identique (« Ester » / « Esther ») est proposé comme
+  *correction probable*, que l’appariteur confirme ou refuse ;
+- seules les **promotions présentes dans le fichier** sont comparées : une liste de L2 ne touche pas aux autres ;
+- **pendant un vote ouvert, l’import est bloqué** ;
+- les étudiants importés **n’ont pas encore de code** : le distributeur le leur remettra ;
+- l’appariteur voit la liste des inscrits, mais ne remet pas de code et n’ouvre pas de vote.
+
+Le code est dans `src/services/import-liste.js` (lecture, comparaison, enregistrement) et
+`public/js/admin/import.js` (la page). Les tests : `tests/import.test.js`.
 
 ---
 

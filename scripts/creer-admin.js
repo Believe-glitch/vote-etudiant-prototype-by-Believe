@@ -1,4 +1,4 @@
-// Crée un compte officiel (superviseur, distributeur ou observateur).
+// Crée un compte officiel (appariteur, superviseur, distributeur ou observateur).
 //
 // Utilisation, dans le terminal de VS Code :
 //   npm run creer-admin -- jean.kabeya "Jean Kabeya" distributeur
@@ -10,7 +10,7 @@ import { createInterface } from 'node:readline/promises';
 import argon2 from 'argon2';
 import { connecterBase } from '../src/base/connexion.js';
 
-const ROLES = ['superviseur', 'distributeur', 'observateur'];
+const ROLES = ['appariteur', 'superviseur', 'distributeur', 'observateur'];
 const [identifiantBrut, nomComplet, role] = process.argv.slice(2);
 
 if (!identifiantBrut || !nomComplet || !ROLES.includes(role)) {

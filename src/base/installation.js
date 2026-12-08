@@ -78,9 +78,16 @@ async function creerComptesDemo(sql, motDePasse) {
       and nom_complet like '% (démonstration)'`;
 
   const [{ nombre }] = await sql`select count(*)::int as nombre from compte_admin`;
+  const empreinte = await argon2.hash(motDePasse, { type: argon2.argon2id });
+
+  // Le compte de démonstration de l'appariteur est arrivé après les autres :
+  // on l'ajoute s'il manque (sans jamais toucher à un compte existant).
+  await sql`
+    insert into compte_admin (identifiant, nom_complet, mot_de_passe_hache, role)
+    values ('appariteur', 'Appariteur', ${empreinte}, 'appariteur')
+    on conflict (identifiant) do nothing`;
   if (nombre > 0) return; // on ne touche jamais à des comptes existants
 
-  const empreinte = await argon2.hash(motDePasse, { type: argon2.argon2id });
   await sql`
     insert into compte_admin (identifiant, nom_complet, mot_de_passe_hache, role) values
       ('superviseur',  'Superviseur',  ${empreinte}, 'superviseur'),

@@ -20,6 +20,7 @@ import { routesAdmin } from './routes/admin.js';
 import { routesAdminCodes } from './routes/admin-codes.js';
 import { routesAdminScrutins } from './routes/admin-scrutins.js';
 import { routesAdminNettoyage } from './routes/admin-nettoyage.js';
+import { routesAdminImport } from './routes/admin-import.js';
 
 const DOSSIER_PAGES = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -68,6 +69,13 @@ export async function construireApplication({ config, sql, journalisation = true
   app.addContentTypeParser(
     ['image/jpeg', 'image/png', 'image/webp'],
     { parseAs: 'buffer', bodyLimit: 600 * 1024 },
+    (requete, corps, termine) => termine(null, corps)
+  );
+
+  // La liste officielle des étudiants arrive aussi en binaire (Excel ou CSV).
+  app.addContentTypeParser(
+    'application/octet-stream',
+    { parseAs: 'buffer', bodyLimit: 5 * 1024 * 1024 },
     (requete, corps, termine) => termine(null, corps)
   );
 
@@ -146,6 +154,7 @@ export async function construireApplication({ config, sql, journalisation = true
   await app.register(routesAdminCodes, { prefix: '/api/admin' });
   await app.register(routesAdminScrutins, { prefix: '/api/admin' });
   await app.register(routesAdminNettoyage, { prefix: '/api/admin' });
+  await app.register(routesAdminImport, { prefix: '/api/admin' });
 
   // --- Tâches régulières --------------------------------------------------
 

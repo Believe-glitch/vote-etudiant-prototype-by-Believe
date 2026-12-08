@@ -1,4 +1,5 @@
 // Tableau de bord des officiels. Les onglets affichés dépendent du rôle :
+//   appariteur   : Listes officielles (import), Liste des inscrits au vote (lecture seule)
 //   distributeur : Inscription et codes, Statistiques
 //   superviseur  : Candidats et séances, Liste des inscrits au vote, Statistiques, Journal, Nettoyage
 //   observateur  : les mêmes, en lecture seule
@@ -11,16 +12,18 @@ import { afficherVotes } from './votes.js';
 import { afficherStatistiques } from './statistiques.js';
 import { afficherJournal } from './journal.js';
 import { afficherNettoyage } from './nettoyage.js';
+import { afficherImport } from './import.js';
 
 const ONGLETS = {
+  import: { titre: 'Listes officielles', roles: ['appariteur'], afficher: afficherImport },
   codes: { titre: 'Inscription et codes', roles: ['distributeur'], afficher: afficherListes },
   votes: { titre: 'Candidats et séances', roles: ['superviseur', 'observateur'], afficher: afficherVotes },
-  listes: { titre: 'Liste des inscrits au vote', roles: ['superviseur', 'observateur'], afficher: afficherListes },
+  listes: { titre: 'Liste des inscrits au vote', roles: ['appariteur', 'superviseur', 'observateur'], afficher: afficherListes },
   statistiques: { titre: 'Statistiques', roles: ['distributeur', 'superviseur', 'observateur'], afficher: afficherStatistiques },
   journal: { titre: 'Journal', roles: ['superviseur', 'observateur'], afficher: afficherJournal },
   nettoyage: { titre: 'Nettoyage', roles: ['superviseur'], afficher: afficherNettoyage },
 };
-const NOMS_ROLES = { superviseur: 'Superviseur', distributeur: 'Distributeur', observateur: 'Observateur' };
+const NOMS_ROLES = { appariteur: 'Appariteur', superviseur: 'Superviseur', distributeur: 'Distributeur', observateur: 'Observateur' };
 
 const zoneOnglets = document.querySelector('#onglets');
 const zoneContenu = document.querySelector('#contenu');
