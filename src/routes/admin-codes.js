@@ -35,7 +35,8 @@ export async function routesAdminCodes(app) {
     schema: schemaEtudiant,
   }, async (requete) => listerPromotion(sql, requete.params.id));
 
-  // L'étudiant est devant l'officiel : on l'inscrit et on lui remet son code.
+  // L'étudiant est devant l'officiel mais n'est pas sur la liste officielle : on
+  // l'ajoute « hors liste » (motif obligatoire) et on lui remet son code.
   // La réponse contient le code EN CLAIR : c'est la seule fois qu'il apparaît.
   app.post('/promotions/:id/inscrire', {
     preHandler: distributeur,
@@ -43,12 +44,13 @@ export async function routesAdminCodes(app) {
       ...schemaEtudiant,
       body: {
         type: 'object',
-        required: ['nom'],
+        required: ['nom', 'motif'],
         properties: {
           nom: { type: 'string', maxLength: 60 },
           postnom: { type: 'string', maxLength: 60 },
           prenom: { type: 'string', maxLength: 60 },
           matricule: { type: 'string', maxLength: 40 },
+          motif: { type: 'string', maxLength: 200 },
           confirmerHomonyme: { type: 'boolean' },
         },
       },

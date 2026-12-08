@@ -947,3 +947,21 @@ dialog.choix-mode::backdrop { background: rgba(3, 10, 25, 0.78); backdrop-filter
   .feuille-coupons .coupon-secret { font-size: 7.5pt; }
   .feuille-signature td { height: 9mm; }
 }
+
+/* --- Étudiants hors liste ----------------------------------------------------- */
+.pastille-hors-liste { background: #fde7d3; color: #8a3b00; }
+:root[data-theme="sombre"] .pastille-hors-liste { background: #5a2a07; color: #ffd7b0; }
+.filtre-hors-liste {
+  display: inline-flex; gap: 0.45rem; align-items: center; cursor: pointer; font-weight: 600;
+  border: 1.5px solid var(--or); border-radius: 999px; padding: 0.35rem 0.8rem; background: var(--or-fond);
+}
+.filtres-liste { align-items: flex-end; margin-bottom: 0.6rem; }
+.filtres-liste .champ { flex: 1; min-width: 220px; margin: 0; }
+.aucun-resultat { border: 2px dashed var(--trait-fort); border-radius: 12px; padding: 0.9rem 1rem; background: var(--bleu-fond); }
+.aucun-resultat p { margin: 0.2rem 0 0.6rem; }
+.bouton-lien { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--bleu-texte); text-decoration: underline; cursor: pointer; }
+.choix-motif { border: 0; padding: 0; margin: 0.4rem 0 0.8rem; }
+.choix-motif legend { font-weight: 600; margin-bottom: 0.3rem; }
+.choix-motif label { display: flex; gap: 0.5rem; align-items: center; margin: 0.35rem 0; font-weight: 400; }
+.choix-motif input[type="text"] { flex: 1; }
+.filtre-hors-liste[hidden] { display: none; }

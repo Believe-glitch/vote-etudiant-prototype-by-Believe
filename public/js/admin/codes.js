@@ -4,10 +4,11 @@
 // Le distributeur et le superviseur peuvent corriger la liste (bouton
 // « Corriger… ») : nom, code, retrait, promotion. L'observateur ne fait que lire.
 //
-// Devant l'officiel, l'étudiant donne son nom, sa promotion et son site.
-// Le distributeur l'inscrit dans la liste de sa promotion : son code est
-// créé et affiché UNE seule fois. La liste se consulte, se filtre et
-// s'imprime (liste d'émargement, avec une colonne pour la signature).
+// Devant l'officiel, l'étudiant montre sa carte. Le distributeur le cherche
+// dans la liste officielle de sa promotion et lui remet son code, affiché UNE
+// seule fois. S'il n'est pas sur la liste, il peut l'ajouter « hors liste »,
+// avec un motif obligatoire. La liste se consulte, se filtre (« Hors liste
+// seulement ») et s'imprime (liste d'émargement, avec une colonne signature).
 
 import { api, e, afficherMessage, formaterDateHeure } from '../commun.js';
 import { confirmer, demanderTexte, montrer, choisir, demanderFormulaire } from './dialogue.js';
@@ -45,18 +46,13 @@ export async function afficherListes(conteneur, moi) {
 
     ${estDistributeur ? `
     <section class="carte section sans-impression">
-      <h2>2. Inscrire l’étudiant et lui remettre son code</h2>
-      <p class="texte-doux petit">L’étudiant doit être présent. Tapez son nom tel qu’il l’épelle ; le matricule est facultatif.</p>
-      <form id="inscription" novalidate>
-        <div class="grille-2">
-          <div class="champ"><label for="nom">Nom *</label><input id="nom" type="text" maxlength="60" autocomplete="off" autocapitalize="characters"></div>
-          <div class="champ"><label for="postnom">Postnom</label><input id="postnom" type="text" maxlength="60" autocomplete="off"></div>
-          <div class="champ"><label for="prenom">Prénom</label><input id="prenom" type="text" maxlength="60" autocomplete="off"></div>
-          <div class="champ"><label for="matricule">Matricule (facultatif)</label><input id="matricule" type="text" maxlength="40" autocomplete="off"></div>
-        </div>
-        <div id="message-inscription"></div>
-        <button class="bouton bouton-accent" type="submit">Inscrire et remettre le code</button>
-      </form>
+      <h2>2. Chercher l’étudiant dans la liste officielle</h2>
+      <p class="texte-doux petit">L’étudiant montre sa carte. Cherchez son nom ou son matricule, puis remettez-lui son code dans la liste ci-dessous.</p>
+      <div class="champ"><label for="recherche-etudiant">Nom ou matricule</label>
+        <input id="recherche-etudiant" type="search" placeholder="ex. Matondo ou 23/INF/0412" autocomplete="off"></div>
+      <div id="message-inscription"></div>
+      <p class="petit texte-doux">Il n’est vraiment pas dans la liste ?
+        <button class="bouton-lien" type="button" data-action="hors-liste">Ajouter hors liste…</button></p>
     </section>` : ''}
 
     <section class="carte section" id="zone-liste">
@@ -71,9 +67,11 @@ export async function afficherListes(conteneur, moi) {
         </div>
         <button id="imprimer" class="bouton bouton-contour sans-impression" type="button">Imprimer la liste</button>
       </div>
-      <div class="champ sans-impression">
-        <label for="filtre-liste">Rechercher un nom dans la liste</label>
-        <input id="filtre-liste" type="search" placeholder="ex. Matondo" autocomplete="off">
+      <div class="rangee-boutons sans-impression filtres-liste">
+        ${estDistributeur ? '' : `<div class="champ"><label for="filtre-liste">Rechercher un nom dans la liste</label>
+          <input id="filtre-liste" type="search" placeholder="ex. Matondo" autocomplete="off"></div>`}
+        <label class="filtre-hors-liste" hidden><input type="checkbox" id="seulement-hors-liste"> <span></span></label>
+        <span class="petit texte-doux" id="hors-liste-universite"></span>
       </div>
       <div id="message-liste"></div>
       <div id="tableau-liste"></div>
@@ -85,7 +83,8 @@ export async function afficherListes(conteneur, moi) {
   const selectPromo = conteneur.querySelector('#choix-promo');
   const zoneTableau = conteneur.querySelector('#tableau-liste');
   const zoneMessageListe = conteneur.querySelector('#message-liste');
-  const champFiltre = conteneur.querySelector('#filtre-liste');
+  const champFiltre = conteneur.querySelector(estDistributeur ? '#recherche-etudiant' : '#filtre-liste');
+  const caseHorsListe = conteneur.querySelector('#seulement-hors-liste');
   let liste = null;
   let dernierInscrit = null;
 
@@ -141,19 +140,35 @@ export async function afficherListes(conteneur, moi) {
     }
     conteneur.querySelector('#titre-liste').textContent = liste.promotion.libelle;
     conteneur.querySelector('#resume-liste').textContent =
-      `${liste.inscrits} étudiant${liste.inscrits > 1 ? 's' : ''} inscrit${liste.inscrits > 1 ? 's' : ''} · ${liste.codesRemis} code${liste.codesRemis > 1 ? 's' : ''} remis · ${liste.votants} ${liste.votants > 1 ? 'ont' : 'a'} déjà voté`;
+      `${liste.inscrits} étudiant${liste.inscrits > 1 ? 's' : ''} inscrit${liste.inscrits > 1 ? 's' : ''}`
+      + (liste.horsListe ? ` dont ${liste.horsListe} hors liste` : '')
+      + ` · ${liste.codesRemis} code${liste.codesRemis > 1 ? 's' : ''} remis · ${liste.votants} ${liste.votants > 1 ? 'ont' : 'a'} déjà voté`;
+    // Le filtre « Hors liste seulement », et le total pour toute l'université (contrôle).
+    const etiquette = conteneur.querySelector('.filtre-hors-liste');
+    etiquette.hidden = liste.horsListe === 0;
+    etiquette.querySelector('span').textContent = `Hors liste seulement (${liste.horsListe})`;
+    if (liste.horsListe === 0) caseHorsListe.checked = false;
+    conteneur.querySelector('#hors-liste-universite').textContent = !estDistributeur && liste.horsListeUniversite
+      ? `Dans toute l’université : ${liste.horsListeUniversite} ajout${liste.horsListeUniversite > 1 ? 's' : ''} hors liste à contrôler.` : '';
     afficherTableau();
   }
 
   function afficherTableau() {
     const filtre = pourComparer(champFiltre.value);
-    const visibles = liste.etudiants.filter((et) => !filtre || pourComparer(`${et.nomComplet} ${et.matricule ?? ''}`).includes(filtre));
+    const visibles = liste.etudiants.filter((et) =>
+      (!filtre || pourComparer(`${et.nomComplet} ${et.matricule ?? ''}`).includes(filtre))
+      && (!caseHorsListe.checked || et.horsListe));
     if (liste.etudiants.length === 0) {
-      zoneTableau.innerHTML = '<p class="texte-doux">Personne n’est encore inscrit dans cette promotion.</p>';
+      zoneTableau.innerHTML = `<p class="texte-doux">Personne n’est encore inscrit dans cette promotion.</p>
+        ${estDistributeur ? '<p class="petit texte-doux">La liste officielle est importée par l’appariteur.</p>' : ''}`;
       return;
     }
     if (visibles.length === 0) {
-      zoneTableau.innerHTML = '<p class="texte-doux">Aucun nom ne correspond à la recherche.</p>';
+      zoneTableau.innerHTML = estDistributeur && filtre
+        ? `<div class="aucun-resultat"><p><strong>Aucun « ${e(champFiltre.value.trim())} » dans la liste officielle de ${e(liste.promotion.libelle)}.</strong></p>
+            <p class="texte-doux">Vérifiez l’orthographe, ou cherchez par matricule. S’il n’y est vraiment pas, et seulement avec une preuve :</p>
+            <button class="bouton bouton-contour" type="button" data-action="hors-liste">Ajouter hors liste…</button></div>`
+        : '<p class="texte-doux">Aucun nom ne correspond à la recherche.</p>';
       return;
     }
     zoneTableau.innerHTML = `
@@ -166,7 +181,10 @@ export async function afficherListes(conteneur, moi) {
         <tbody>${visibles.map((et) => `
           <tr${et.id === dernierInscrit ? ' class="ligne-nouvelle"' : ''}>
             <td class="nombre">${et.numero}</td>
-            <td><strong>${e(et.nomComplet)}</strong>${et.inscritPar ? `<br><span class="petit texte-doux sans-impression">Inscrit par ${e(et.inscritPar)}</span>` : ''}</td>
+            <td><strong>${e(et.nomComplet)}</strong>${et.horsListe
+              ? ` <span class="pastille pastille-hors-liste sans-impression">Hors liste</span><span class="seulement-impression"> (hors liste)</span>
+                 <br><span class="petit texte-doux sans-impression">Motif : ${e(et.motifHorsListe ?? '')}${et.inscritPar ? ` · ajouté par ${e(et.inscritPar)}` : ''}${et.inscritLe ? ` le ${e(formaterDateHeure(et.inscritLe))}` : ''}</span>`
+              : et.inscritPar ? `<br><span class="petit texte-doux sans-impression">Inscrit par ${e(et.inscritPar)}</span>` : ''}</td>
             <td>${e(et.matricule ?? '—')}</td>
             <td>${et.codeRemisLe
               ? `Remis le ${e(formaterDateHeure(et.codeRemisLe))}${et.remplacements ? ` <span class="pastille">${et.remplacements} remplacement${et.remplacements > 1 ? 's' : ''}</span>` : ''}`
@@ -184,6 +202,7 @@ export async function afficherListes(conteneur, moi) {
   }
 
   champFiltre.addEventListener('input', () => { if (liste) afficherTableau(); });
+  caseHorsListe.addEventListener('change', () => { if (liste) afficherTableau(); });
 
   conteneur.querySelector('#imprimer').addEventListener('click', () => {
     champFiltre.value = '';
@@ -202,63 +221,89 @@ export async function afficherListes(conteneur, moi) {
       <p>Montrez ou dictez ce code à l’étudiant, qui le recopie. <strong>Il ne sera plus jamais affiché</strong>, ni ici ni sur la liste imprimée.</p>`, 'Le code est remis');
   }
 
-  // --- Inscription (distributeur) -----------------------------------------------
+  // --- Ajout « hors liste » (distributeur) ------------------------------------------
+  // Seulement pour un étudiant absent de la liste officielle, avec un motif obligatoire.
+  // Il sera marqué « Hors liste » : visible des témoins, contrôlé par le superviseur.
+
+  const MOTIFS = [
+    'Inscrit en retard : attestation d’inscription montrée',
+    'Oublié dans la liste du secrétariat',
+  ];
+
+  async function ajouterHorsListe() {
+    const zoneMessage = conteneur.querySelector('#message-inscription');
+    const promotion = liste?.promotion.libelle ?? '';
+    const saisie = champFiltre.value.trim();
+    const valeurs = await demanderFormulaire({
+      titre: 'Ajouter un étudiant hors liste',
+      texte: e(promotion),
+      bouton: 'Ajouter et remettre le code',
+      html: `
+        <div class="grille-2">
+          <div class="champ"><label for="hl-nom">Nom *</label><input id="hl-nom" type="text" maxlength="60" autocomplete="off" value="${/[0-9]/.test(saisie) ? '' : e(saisie)}"></div>
+          <div class="champ"><label for="hl-postnom">Postnom</label><input id="hl-postnom" type="text" maxlength="60" autocomplete="off"></div>
+          <div class="champ"><label for="hl-prenom">Prénom</label><input id="hl-prenom" type="text" maxlength="60" autocomplete="off"></div>
+          <div class="champ"><label for="hl-matricule">Matricule (facultatif)</label><input id="hl-matricule" type="text" maxlength="40" autocomplete="off" value="${/[0-9]/.test(saisie) ? e(saisie) : ''}"></div>
+        </div>
+        <fieldset class="champ choix-motif"><legend>Motif (obligatoire)</legend>
+          ${MOTIFS.map((m, i) => `<label><input type="radio" name="hl-motif" value="${i}"> ${e(m)}</label>`).join('')}
+          <label><input type="radio" name="hl-motif" value="autre"> Autre :
+            <input id="hl-motif-autre" type="text" maxlength="160" placeholder="précisez" autocomplete="off"></label>
+        </fieldset>
+        <div class="alerte-or">Il sera marqué <strong>« Hors liste »</strong> : visible par les témoins, sur la liste imprimée, et contrôlé par le superviseur.</div>`,
+      preparer: (form) => {
+        form.querySelector('#hl-motif-autre').addEventListener('focus', () => {
+          form.querySelector('input[name="hl-motif"][value="autre"]').checked = true;
+        });
+      },
+      lire: (form) => {
+        const v = (id) => form.querySelector(id).value.trim();
+        const identite = { nom: v('#hl-nom'), postnom: v('#hl-postnom'), prenom: v('#hl-prenom'), matricule: v('#hl-matricule') };
+        if (identite.nom.length < 2) return 'Indiquez le nom de l’étudiant.';
+        if (!identite.postnom && !identite.prenom) return 'Indiquez aussi le postnom ou le prénom.';
+        const choix = form.querySelector('input[name="hl-motif"]:checked')?.value;
+        if (choix === undefined) return 'Choisissez le motif : pourquoi n’est-il pas sur la liste officielle ?';
+        const motif = choix === 'autre' ? v('#hl-motif-autre') : MOTIFS[Number(choix)];
+        if (motif.length < 3) return 'Précisez le motif.';
+        return { ...identite, motif };
+      },
+    });
+    if (!valeurs) return;
+
+    const adresse = `/api/admin/promotions/${Number(selectPromo.value)}/inscrire`;
+    let reponse;
+    try {
+      reponse = await api(adresse, { methode: 'POST', corps: valeurs });
+    } catch (erreur) {
+      if (erreur.statut !== 409 || !/déjà inscrit/.test(erreur.message)) {
+        afficherMessage(zoneMessage, erreur.message);
+        return;
+      }
+      // Même nom déjà dans la liste : on demande confirmation.
+      const autrePersonne = await confirmer({
+        titre: 'Nom déjà dans la liste',
+        texte: e(erreur.message),
+        bouton: 'C’est une autre personne, ajouter',
+        danger: true,
+      });
+      if (!autrePersonne) return;
+      try {
+        reponse = await api(adresse, { methode: 'POST', corps: { ...valeurs, confirmerHomonyme: true } });
+      } catch (erreur2) {
+        afficherMessage(zoneMessage, erreur2.message);
+        return;
+      }
+    }
+    await montrerCode(reponse.nomComplet, reponse.code);
+    champFiltre.value = '';
+    dernierInscrit = reponse.etudiantId;
+    afficherMessage(zoneMessage, `${reponse.nomComplet} a été ajouté hors liste et a reçu son code.`, 'ok');
+    await charger();
+  }
 
   if (estDistributeur) {
-    const formulaire = conteneur.querySelector('#inscription');
-    const zoneMessage = conteneur.querySelector('#message-inscription');
-
-    formulaire.addEventListener('submit', async (evenement) => {
-      evenement.preventDefault();
-      const identite = {
-        nom: formulaire.querySelector('#nom').value.trim(),
-        postnom: formulaire.querySelector('#postnom').value.trim(),
-        prenom: formulaire.querySelector('#prenom').value.trim(),
-        matricule: formulaire.querySelector('#matricule').value.trim(),
-      };
-      if (identite.nom.length < 2) return afficherMessage(zoneMessage, 'Indiquez le nom de l’étudiant.');
-      if (!identite.postnom && !identite.prenom) return afficherMessage(zoneMessage, 'Indiquez aussi le postnom ou le prénom.');
-      afficherMessage(zoneMessage, '');
-
-      const nomComplet = [identite.nom, identite.postnom, identite.prenom].filter(Boolean).join(' ');
-      const ok = await confirmer({
-        titre: 'Vérifier avant d’inscrire',
-        texte: `<strong>${e(nomComplet)}</strong><br>${e(liste?.promotion.libelle ?? '')}<br><br>L’orthographe est-elle juste, et l’étudiant est-il bien présent ?`,
-        bouton: 'Oui, inscrire et créer le code',
-      });
-      if (!ok) return;
-
-      const adresse = `/api/admin/promotions/${Number(selectPromo.value)}/inscrire`;
-      let reponse;
-      try {
-        reponse = await api(adresse, { methode: 'POST', corps: identite });
-      } catch (erreur) {
-        if (erreur.statut !== 409 || !/déjà inscrit/.test(erreur.message)) {
-          afficherMessage(zoneMessage, erreur.message);
-          return;
-        }
-        // Même nom déjà dans la liste : on demande confirmation.
-        const autrePersonne = await confirmer({
-          titre: 'Nom déjà dans la liste',
-          texte: e(erreur.message),
-          bouton: 'C’est une autre personne, inscrire',
-          danger: true,
-        });
-        if (!autrePersonne) return;
-        try {
-          reponse = await api(adresse, { methode: 'POST', corps: { ...identite, confirmerHomonyme: true } });
-        } catch (erreur2) {
-          afficherMessage(zoneMessage, erreur2.message);
-          return;
-        }
-      }
-
-      await montrerCode(reponse.nomComplet, reponse.code);
-      formulaire.reset();
-      dernierInscrit = reponse.etudiantId;
-      afficherMessage(zoneMessage, `${reponse.nomComplet} est inscrit et a reçu son code.`, 'ok');
-      await charger();
-      formulaire.querySelector('#nom').focus();
+    conteneur.addEventListener('click', (evenement) => {
+      if (evenement.target.closest('[data-action="hors-liste"]')) ajouterHorsListe();
     });
   }
 
@@ -266,7 +311,7 @@ export async function afficherListes(conteneur, moi) {
 
   zoneTableau.addEventListener('click', async (evenement) => {
     const bouton = evenement.target.closest('[data-action]');
-    if (!bouton) return;
+    if (!bouton || bouton.dataset.action === 'hors-liste') return;
     const etudiant = liste.etudiants.find((et) => et.id === Number(bouton.dataset.id));
     if (bouton.dataset.action === 'corriger') {
       await corriger(etudiant);
