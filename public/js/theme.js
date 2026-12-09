@@ -54,10 +54,10 @@
 
   // La fenêtre « Mode clair ou sombre ? », à la première visite.
   // Elle bloque la page ; un clic sur le rond change le mode en direct ; « Continuer » retient le choix.
-  // Pas sur l'Espace officiels, ni sur un résultat ouvert pour la projection (/resultats?scrutin=…).
+  // Pas sur l'Espace officiels, ni dans un isoloir, ni sur un résultat ouvert pour la projection (/resultats?scrutin=…).
   function demanderLeMode() {
     if (lireChoix()) return;
-    if (location.pathname.indexOf('/admin') === 0) return;
+    if (location.pathname.indexOf('/admin') === 0 || location.pathname.indexOf('/isoloir') === 0) return;
     if (/[?&]scrutin=/.test(location.search)) return;
     if (typeof HTMLDialogElement !== 'function') return;
 

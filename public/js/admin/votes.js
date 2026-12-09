@@ -8,6 +8,10 @@ import {
 import { confirmer, montrer } from './dialogue.js';
 
 const ORDRE_POSTES = { CP: 1, CPA: 2, SECRETAIRE: 3, PRESIDENCE: 4 };
+const MODES_VOTE = {
+  en_ligne: 'En ligne, avec les codes',
+  bureau: 'Au bureau de vote seulement (isoloir)',
+};
 const STATUTS = {
   preparation: ['En préparation', ''],
   en_cours: ['Vote en cours', 'pastille-ouvert'],
@@ -84,6 +88,12 @@ export async function afficherVotes(conteneur, moi) {
             <label class="case"><input type="checkbox" name="poste" value="${poste}" checked> ${nom}</label>`).join('')}
           <label class="case" for="duree-groupe">Durée (minutes)</label>
           <input id="duree-groupe" class="champ-duree" name="duree" type="number" min="1" max="240" value="20" required>
+          <label class="case" for="mode-groupe">Mode</label>
+          <select id="mode-groupe" name="mode">
+            <option value="">Celui de chaque poste</option>
+            <option value="en_ligne">En ligne (codes)</option>
+            <option value="bureau">Bureau de vote</option>
+          </select>
           <button class="bouton" type="submit">Ouvrir les votes cochés</button>
         </form>
         ${unVoteOuvert ? `<div class="rangee-boutons section">
@@ -136,6 +146,20 @@ export async function afficherVotes(conteneur, moi) {
         : `<p>${s.modeDevoilement === 'total' ? 'Seulement le total, après les deux sites' : 'Chaque site à la fin de sa séance'} (verrouillé)</p>`}
       </div>` : '';
 
+    const commence = s.seances.some((se) => se.statut !== 'attente');
+    const modeVote = s.eluDOffice || nombre < 2 ? '' : `
+      <div class="section">
+        <label for="mode-vote-${s.id}">Mode de vote</label>
+        ${estSuperviseur && s.statut === 'preparation' && !commence ? `
+          <select id="mode-vote-${s.id}" data-action="mode-vote" data-scrutin="${s.id}">
+            ${Object.entries(MODES_VOTE).map(([valeur, texte]) => `<option value="${valeur}" ${s.modeVote === valeur ? 'selected' : ''}>${texte}</option>`).join('')}
+          </select>
+          <p class="texte-doux petit">${s.modeVote === 'bureau'
+            ? 'Les étudiants votent sur place, après vérification de leur carte. Les codes ne marchent pas en ligne pour ce poste.'
+            : 'En ligne, vous pourrez aussi ouvrir un bureau d’appoint sur place.'} Se verrouille à l’ouverture.</p>`
+        : `<p>${MODES_VOTE[s.modeVote]}${commence ? ' (verrouillé)' : ''}</p>`}
+      </div>`;
+
     const eluDOffice = estSuperviseur && s.statut === 'preparation' && nombre === 1 ? `
       <div class="message section">Un seul candidat : il n’y a pas de vote à organiser.
         <div class="section"><button class="bouton bouton-accent" data-action="elu-d-office" data-scrutin="${s.id}" type="button">Déclarer élu(e) d’office</button></div>
@@ -152,6 +176,7 @@ export async function afficherVotes(conteneur, moi) {
         <p class="texte-doux petit">${e(s.promotion ?? 'Toute l’université')}${s.parentId ? ' · candidats à égalité au tour précédent' : ''}</p>
         ${candidats}
         ${ajout}
+        ${modeVote}
         ${modePresidence}
         ${eluDOffice}
         ${seances}
@@ -182,11 +207,26 @@ export async function afficherVotes(conteneur, moi) {
       ? '<p class="texte-doux">Pas encore ouverte.</p>'
       : `<div data-seance="${s.id}-${se.campusId}">${blocSeance(se)}</div>`;
 
+    // Bureau d'appoint : seulement pour un vote en ligne, tant que la séance n'est pas fermée.
+    let appoint = '';
+    if (s.modeVote === 'en_ligne' && se.statut !== 'fermee' && nombreCandidats >= 2 && !s.eluDOffice) {
+      appoint = `
+        <div class="ligne-appoint">
+          <span class="petit">${se.bureauAppoint
+            ? '<span class="pastille pastille-ouvert">Bureau d’appoint ouvert</span>'
+            : '<span class="texte-doux">Pas de bureau d’appoint</span>'}</span>
+          ${estSuperviseur ? `<button class="bouton bouton-contour bouton-petit" type="button" data-action="appoint"
+            data-actif="${se.bureauAppoint ? 'non' : 'oui'}" data-scrutin="${s.id}" data-campus="${se.campusId}">
+            ${se.bureauAppoint ? 'Fermer le bureau d’appoint' : 'Ouvrir un bureau d’appoint'}</button>` : ''}
+        </div>`;
+    }
+
     return `
       <div class="seance-admin">
         <div class="ligne-flex"><h3>Séance de ${e(se.campus)}</h3>${se.devoilee && s.statut !== 'devoile' ? '<span class="pastille pastille-devoile">Site dévoilé</span>' : ''}</div>
         ${etat}
         ${actions}
+        ${appoint}
       </div>`;
   }
 
@@ -249,18 +289,20 @@ export async function afficherVotes(conteneur, moi) {
     if (formulaire.dataset.action === 'ouvrir-groupe') {
       const postes = [...formulaire.querySelectorAll('input[name="poste"]:checked')].map((x) => x.value);
       const dureeMinutes = Number(formulaire.elements.duree.value);
+      const modeVote = formulaire.elements.mode.value;
       if (postes.length === 0) return afficherMessage(zoneMessage, 'Cochez au moins un poste.');
       const promotion = choix.selectedOptions[0].textContent;
       const ok = await confirmer({
         titre: 'Ouvrir plusieurs votes',
         texte: `Vous allez ouvrir <strong>${postes.map((p) => NOMS_GROUPE[p]).join(', ')}</strong>
-          pour <strong>${e(promotion)}</strong>, pendant <strong>${dureeMinutes} minutes</strong>.
-          Les listes de candidats ne pourront plus changer.`,
+          pour <strong>${e(promotion)}</strong>, pendant <strong>${dureeMinutes} minutes</strong>,
+          ${modeVote ? `<strong>${modeVote === 'bureau' ? 'au bureau de vote seulement' : 'en ligne, avec les codes'}</strong>` : 'chacun dans le mode choisi pour son poste'}.
+          Les listes de candidats et le mode de vote ne pourront plus changer.`,
         bouton: 'Ouvrir ces votes',
       });
       if (!ok) return;
       try {
-        const r = await api(`/api/admin/promotions/${Number(choix.value)}/ouvrir-votes`, { methode: 'POST', corps: { postes, dureeMinutes } });
+        const r = await api(`/api/admin/promotions/${Number(choix.value)}/ouvrir-votes`, { methode: 'POST', corps: { postes, dureeMinutes, ...(modeVote ? { modeVote } : {}) } });
         const ouverts = r.ouverts.map((o) => NOMS_GROUPE[o.poste]).join(', ');
         const ignores = r.ignores.map((i) => `${NOMS_GROUPE[i.poste]} (${i.raison})`).join(' ; ');
         afficherMessage(zoneMessage,
@@ -278,8 +320,9 @@ export async function afficherVotes(conteneur, moi) {
       const seance = scrutin.seances.find((se) => se.campusId === campusDe(formulaire));
       const ok = await confirmer({
         titre: 'Ouvrir le vote',
-        texte: `${e(scrutin.nomPoste)} · séance de ${e(seance.campus)}, pendant <strong>${dureeMinutes} minutes</strong>.
-          La liste des candidats ne pourra plus changer.`,
+        texte: `${e(scrutin.nomPoste)} · séance de ${e(seance.campus)}, pendant <strong>${dureeMinutes} minutes</strong>,
+          <strong>${scrutin.modeVote === 'bureau' ? 'au bureau de vote seulement' : 'en ligne, avec les codes'}</strong>.
+          La liste des candidats et le mode de vote ne pourront plus changer.`,
         bouton: 'Ouvrir le vote',
       });
       if (!ok) return;
@@ -290,6 +333,10 @@ export async function afficherVotes(conteneur, moi) {
 
   zoneListe.addEventListener('change', async (evenement) => {
     const element = evenement.target;
+    if (element.dataset.action === 'mode-vote') {
+      await agir(() => api(`/api/admin/scrutins/${scrutinDe(element)}/mode-vote`, { methode: 'PUT', corps: { mode: element.value } }),
+        element.value === 'bureau' ? 'Ce poste se votera au bureau de vote.' : 'Ce poste se votera en ligne.');
+    }
     if (element.dataset.action === 'mode') {
       await agir(() => api(`/api/admin/scrutins/${scrutinDe(element)}/mode-devoilement`, { methode: 'PUT', corps: { mode: element.value } }),
         'Mode de dévoilement enregistré.');
@@ -326,6 +373,21 @@ export async function afficherVotes(conteneur, moi) {
             const r = await api(`/api/admin/promotions/${Number(choix.value)}/fermer-votes`, { methode: 'POST' });
             if (r.fermes.length === 0) throw new Error('Aucun vote n’était ouvert.');
           }, 'Les votes ouverts de la promotion sont fermés.');
+        }
+        break;
+      }
+      case 'appoint': {
+        const actif = bouton.dataset.actif === 'oui';
+        const ok = await confirmer({
+          titre: actif ? 'Ouvrir un bureau d’appoint ?' : 'Fermer le bureau d’appoint ?',
+          texte: actif
+            ? 'Le vote reste ouvert en ligne. En plus, les étudiants sans téléphone ou sans code pourront voter sur place, dans un isoloir, après vérification de leur identité. Une seule voix par étudiant.'
+            : 'Les étudiants ne pourront plus voter sur place pour ce poste. Le vote en ligne continue.',
+          bouton: actif ? 'Ouvrir le bureau d’appoint' : 'Fermer le bureau d’appoint',
+        });
+        if (ok) {
+          await agir(() => api(`/api/admin/scrutins/${id}/seances/${campusId}/bureau-appoint`, { methode: 'PUT', corps: { actif } }),
+            actif ? 'Bureau d’appoint ouvert.' : 'Bureau d’appoint fermé.');
         }
         break;
       }

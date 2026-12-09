@@ -30,7 +30,7 @@ export async function chargerScrutins(sql, filtre) {
   let lignes;
   const colonnes = sql`
     s.id, s.poste, s.tour, s.statut, s.promotion_id, s.parent_id,
-    s.premiere_place, s.nombre_places, s.mode_devoilement, s.elu_d_office, s.devoile_le,
+    s.premiere_place, s.nombre_places, s.mode_devoilement, s.mode_vote, s.elu_d_office, s.devoile_le,
     pr.niveau, pr.filiere, f.nom as faculte_nom, c.nom as campus_nom`;
   const jointures = sql`
     left join promotion pr on pr.id = s.promotion_id
@@ -52,7 +52,7 @@ export async function chargerScrutins(sql, filtre) {
 
   const ids = lignes.map((l) => l.id);
   const seances = await sql`
-    select se.scrutin_id, se.campus_id, c.nom as campus_nom, se.statut, se.debut, se.fin, se.devoilee
+    select se.scrutin_id, se.campus_id, c.nom as campus_nom, se.statut, se.debut, se.fin, se.devoilee, se.bureau_appoint
     from seance se join campus c on c.id = se.campus_id
     where se.scrutin_id in ${sql(ids)}
     order by c.id`;
@@ -74,6 +74,7 @@ export async function chargerScrutins(sql, filtre) {
     premierePlace: s.premiere_place,
     nombrePlaces: s.nombre_places,
     modeDevoilement: s.mode_devoilement,
+    modeVote: s.mode_vote,
     eluDOffice: s.elu_d_office,
     seances: seances
       .filter((se) => se.scrutin_id === s.id)
@@ -84,6 +85,7 @@ export async function chargerScrutins(sql, filtre) {
         debut: se.debut,
         fin: se.fin,
         devoilee: se.devoilee,
+        bureauAppoint: se.bureau_appoint,
         votants: votants.get(`${s.id}-${se.campus_id}`) ?? 0,
         inscrits: s.promotion_id
           ? inscrits.parPromotion.get(s.promotion_id) ?? 0
@@ -319,7 +321,7 @@ export async function fermerSeance(sql, adminId, scrutinId, campusId) {
 // candidat…) est simplement signalé, sans bloquer les autres.
 export const POSTES_DE_PROMOTION = ['CP', 'CPA', 'SECRETAIRE'];
 
-export async function ouvrirVotesPromotion(sql, adminId, promotionId, postes, dureeMinutes) {
+export async function ouvrirVotesPromotion(sql, adminId, promotionId, postes, dureeMinutes, modeVote = null) {
   if (!Number.isInteger(dureeMinutes) || dureeMinutes < 1 || dureeMinutes > DUREE_MAXIMALE_MINUTES) {
     throw new ErreurMetier(`La durée doit être comprise entre 1 et ${DUREE_MAXIMALE_MINUTES} minutes.`);
   }
@@ -344,6 +346,8 @@ export async function ouvrirVotesPromotion(sql, adminId, promotionId, postes, du
       continue;
     }
     try {
+      // Le mode choisi dans le formulaire groupé s'applique avant l'ouverture.
+      if (modeVote) await changerModeVote(sql, adminId, scrutin.id, modeVote);
       await ouvrirSeance(sql, adminId, scrutin.id, promotion.campus_id, dureeMinutes);
       ouverts.push({ poste, tour: scrutin.tour });
     } catch (erreur) {
@@ -391,6 +395,42 @@ export async function fermerSeancesEchues(sql) {
 
 // Le choix du mode de dévoilement (présidence) se fait AVANT le vote et ne
 // change plus ensuite : personne ne peut choisir après avoir vu les chiffres.
+// Mode de vote d'un scrutin : en ligne (codes) ou bureau de vote (isoloir).
+// Se choisit avant l'ouverture : il se verrouille dès qu'une séance a commencé.
+export const MODES_VOTE = ['en_ligne', 'bureau'];
+
+export async function changerModeVote(sql, adminId, scrutinId, mode) {
+  if (!MODES_VOTE.includes(mode)) throw new ErreurMetier('Mode de vote inconnu.');
+  await sql.begin(async (tx) => {
+    const scrutin = await verrouillerScrutin(tx, scrutinId);
+    if (scrutin.mode_vote === mode) return;
+    const [commencee] = await tx`select 1 from seance where scrutin_id = ${scrutinId} and statut <> 'attente'`;
+    if (scrutin.statut !== 'preparation' || commencee) {
+      throw new ErreurMetier('Le vote a commencé : son mode ne peut plus changer.', 409);
+    }
+    await tx`update scrutin set mode_vote = ${mode} where id = ${scrutinId}`;
+    // Le bureau d'appoint n'a de sens qu'en mode en ligne.
+    if (mode === 'bureau') await tx`update seance set bureau_appoint = false where scrutin_id = ${scrutinId}`;
+    await noterAuJournal(tx, adminId, 'mode_vote_change', { scrutinId, mode });
+  });
+}
+
+// Bureau d'appoint d'un site, pour un vote en ligne : s'ouvre et se ferme à
+// tout moment tant que la séance n'est pas fermée.
+export async function changerBureauAppoint(sql, adminId, scrutinId, campusId, actif) {
+  await sql.begin(async (tx) => {
+    const scrutin = await verrouillerScrutin(tx, scrutinId);
+    if (scrutin.mode_vote !== 'en_ligne') {
+      throw new ErreurMetier('Ce vote se fait déjà entièrement au bureau de vote.', 409);
+    }
+    const seance = await verrouillerSeance(tx, scrutinId, campusId);
+    if (seance.statut === 'fermee') throw new ErreurMetier('Ce vote est fermé.', 409);
+    if (seance.bureau_appoint === actif) return;
+    await tx`update seance set bureau_appoint = ${actif} where id = ${seance.id}`;
+    await noterAuJournal(tx, adminId, actif ? 'bureau_appoint_ouvert' : 'bureau_appoint_ferme', { scrutinId, campusId });
+  });
+}
+
 export async function changerModeDevoilement(sql, adminId, scrutinId, mode) {
   if (!['total', 'par_site'].includes(mode)) throw new ErreurMetier('Mode de dévoilement inconnu.');
   await sql.begin(async (tx) => {
@@ -469,9 +509,9 @@ export async function lancerSecondTour(sql, adminId, scrutinId) {
       select max(tour)::int as "dernierTour" from scrutin
       where poste = ${parent.poste} and promotion_id is not distinct from ${parent.promotion_id}`;
     const [nouveau] = await tx`
-      insert into scrutin (poste, promotion_id, tour, parent_id, premiere_place, nombre_places, mode_devoilement)
+      insert into scrutin (poste, promotion_id, tour, parent_id, premiere_place, nombre_places, mode_devoilement, mode_vote)
       values (${parent.poste}, ${parent.promotion_id}, ${dernierTour + 1}, ${parent.id},
-              ${resultat.egalite.premierePlace}, ${resultat.egalite.nombrePlaces}, ${parent.mode_devoilement})
+              ${resultat.egalite.premierePlace}, ${resultat.egalite.nombrePlaces}, ${parent.mode_devoilement}, ${parent.mode_vote})
       returning id`;
     await tx`
       insert into seance (scrutin_id, campus_id)

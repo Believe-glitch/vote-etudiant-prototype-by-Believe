@@ -132,7 +132,7 @@ async function effacerVotes(tx, scrutinIds) {
   }
 
   await tx`
-    update seance set statut = 'attente', debut = null, fin = null, devoilee = false
+    update seance set statut = 'attente', debut = null, fin = null, devoilee = false, bureau_appoint = false
     where scrutin_id in ${tx(scrutinIds)}`;
   // On ne compte que les scrutins qui avaient vraiment commencé.
   const remis = await tx`
@@ -205,7 +205,7 @@ export async function nettoyer(sql, config, { adminId, jetonSession, action, scr
 async function toutRemettreAuDepart(tx, config, jetonSession) {
   const ids = (await tx`select id from scrutin where parent_id is null`).map((l) => l.id);
   const votes = await effacerVotes(tx, ids);
-  await tx`update scrutin set mode_devoilement = 'total'`;
+  await tx`update scrutin set mode_devoilement = 'total', mode_vote = 'en_ligne'`;
 
   const sessions = await fermerAutresSessions(tx, jetonSession);
 
@@ -215,6 +215,7 @@ async function toutRemettreAuDepart(tx, config, jetonSession) {
   await tx`delete from reglage where cle = 'annee'`;
   await tx`delete from photo`;
   await tx`delete from participation`;   // déjà vide, par sécurité
+  await tx`delete from isoloir`;          // les isoloirs gardent un lien vers un code
   await tx`delete from code_vote`;
   await tx`delete from lot_coupons`;
   await tx`delete from etudiant`;

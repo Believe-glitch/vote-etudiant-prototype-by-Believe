@@ -74,6 +74,7 @@ export async function routesEtudiant(app) {
       join seance se on se.scrutin_id = s.id and se.campus_id = ${moi.campus_id}
       where (s.promotion_id = ${moi.promotion_id} or s.promotion_id is null)
         and se.statut = 'ouverte' and se.fin > now()
+        and s.mode_vote = 'en_ligne'
         and not exists (select 1 from participation pa where pa.scrutin_id = s.id and pa.code_id = ${codeId})`;
     return {
       connecte: true,
@@ -117,6 +118,8 @@ export async function routesEtudiant(app) {
         tour: s.tour,
         statut: s.statut,
         eluDOffice: s.eluDOffice,
+        // « bureau » : ce poste se vote sur place, pas en ligne.
+        modeVote: s.modeVote,
         aVote: dejaVote.has(s.id),
         // L'étudiant ne voit que la séance de SON site.
         seance: s.seances.find((se) => se.campusId === moi.campus_id) ?? null,

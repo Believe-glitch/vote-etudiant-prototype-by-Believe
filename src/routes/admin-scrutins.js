@@ -6,6 +6,7 @@ import {
   chargerScrutins, listerVotants, ouvrirSeance, prolongerSeance, fermerSeance,
   ouvrirVotesPromotion, fermerVotesPromotion, POSTES_DE_PROMOTION,
   devoiler, lancerSecondTour, declarerEluDOffice, changerModeDevoilement,
+  changerModeVote, changerBureauAppoint, MODES_VOTE,
   ajouterCandidat, retirerCandidat, changerPhoto,
 } from '../services/scrutins.js';
 
@@ -114,6 +115,34 @@ export async function routesAdminScrutins(app) {
     },
   }, action(async (requete) => changerModeDevoilement(sql, requete.admin.id, requete.params.id, requete.body.mode)));
 
+  // Mode de vote : en ligne (codes) ou bureau de vote. Avant l'ouverture seulement.
+  app.put('/scrutins/:id/mode-vote', {
+    preHandler: superviseur,
+    schema: {
+      params: parametresId,
+      body: {
+        type: 'object',
+        required: ['mode'],
+        properties: { mode: { type: 'string', enum: MODES_VOTE } },
+      },
+    },
+  }, action(async (requete) => changerModeVote(sql, requete.admin.id, requete.params.id, requete.body.mode)));
+
+  // Bureau d'appoint d'un site, pour un vote en ligne.
+  app.put('/scrutins/:id/seances/:campusId/bureau-appoint', {
+    preHandler: superviseur,
+    schema: {
+      params: parametresSeance,
+      body: {
+        type: 'object',
+        required: ['actif'],
+        properties: { actif: { type: 'boolean' } },
+      },
+    },
+  }, action(async (requete) => changerBureauAppoint(
+    sql, requete.admin.id, requete.params.id, requete.params.campusId, requete.body.actif
+  )));
+
   app.post('/scrutins/:id/seances/:campusId/ouvrir', {
     preHandler: superviseur,
     schema: {
@@ -139,11 +168,12 @@ export async function routesAdminScrutins(app) {
         properties: {
           postes: { type: 'array', minItems: 1, maxItems: 3, items: { type: 'string', enum: POSTES_DE_PROMOTION } },
           dureeMinutes: { type: 'integer' },
+          modeVote: { type: 'string', enum: MODES_VOTE },
         },
       },
     },
   }, action(async (requete) => ouvrirVotesPromotion(
-    sql, requete.admin.id, requete.params.id, requete.body.postes, requete.body.dureeMinutes
+    sql, requete.admin.id, requete.params.id, requete.body.postes, requete.body.dureeMinutes, requete.body.modeVote ?? null
   )));
 
   app.post('/promotions/:id/fermer-votes', { preHandler: superviseur, schema: { params: parametresId } },

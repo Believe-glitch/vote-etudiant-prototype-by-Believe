@@ -306,3 +306,49 @@ create table if not exists elu_archive (
   photo_id   int references photo(id) on delete set null,
   elu_le     timestamptz
 );
+
+
+-- ---------------------------------------------------------------------
+-- 9. Le bureau de vote (vote sur place, dans un isoloir)
+-- ---------------------------------------------------------------------
+
+-- Chaque scrutin a un mode de vote, choisi par le superviseur avant l'ouverture :
+--   en_ligne : l'étudiant vote sur son téléphone avec son code ;
+--   bureau   : l'étudiant vote UNIQUEMENT au bureau de vote, dans un isoloir,
+--              après vérification de son identité. Un code tapé en ligne est refusé.
+alter table scrutin add column if not exists mode_vote text not null default 'en_ligne';
+alter table scrutin drop constraint if exists scrutin_mode_vote_check;
+alter table scrutin add constraint scrutin_mode_vote_check check (mode_vote in ('en_ligne', 'bureau'));
+
+-- En mode en ligne, le superviseur peut AUSSI ouvrir un bureau d'appoint sur un
+-- site (étudiants sans téléphone, code perdu…). Un étudiant ne vote toujours
+-- qu'une fois : en ligne ou au bureau.
+alter table seance add column if not exists bureau_appoint boolean not null default false;
+
+-- Les isoloirs : une tablette ou un téléphone installé par un officiel sur un
+-- site. Quand l'agent autorise un étudiant, l'isoloir reçoit le code de cet
+-- étudiant pour quelques minutes, le temps de voter. Le choix de vote, lui,
+-- ne va que dans le compteur « voix », comme en ligne : rien ne relie
+-- l'étudiant à son choix.
+create table if not exists isoloir (
+  id            serial primary key,
+  campus_id     int  not null references campus(id),
+  numero        int  not null check (numero >= 1),
+  actif         boolean not null default true,
+  installe_par  int  not null references compte_admin(id),
+  installe_le   timestamptz not null default now(),
+  code_id       int  references code_vote(id),      -- l'étudiant autorisé en ce moment (vide : libre)
+  code_interne  boolean not null default false,     -- code créé pour le bureau, annulé à la sortie
+  expire_le     timestamptz,                        -- fin de l'autorisation sans activité
+  vote_fait     boolean not null default false,     -- l'étudiant en cours a voté au moins une fois
+  servis        int  not null default 0             -- étudiants passés dans l'isoloir (sans heure)
+);
+create unique index if not exists un_numero_par_site
+  on isoloir (campus_id, numero) where actif;
+-- Un étudiant ne peut être autorisé que dans un seul isoloir à la fois.
+create unique index if not exists un_isoloir_par_code
+  on isoloir (code_id) where code_id is not null;
+
+-- Les sessions d'isoloir s'ajoutent à celles des étudiants et des officiels.
+alter table session drop constraint if exists session_type_check;
+alter table session add constraint session_type_check check (type in ('etudiant', 'admin', 'isoloir'));

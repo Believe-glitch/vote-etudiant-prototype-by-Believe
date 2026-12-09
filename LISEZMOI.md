@@ -361,6 +361,51 @@ Le code est dans `src/services/import-liste.js` (lecture, comparaison, enregistr
 
 ---
 
+## 9 ter. Le bureau de vote (vote sur place, dans un isoloir)
+
+Avec des codes distribués en avance, un étudiant peut donner ou vendre son code. Le **bureau de
+vote** ferme cette faille : l’étudiant vote sur place, après vérification de son identité, et
+aucun code ne quitte le bureau.
+
+**Deux modes, au choix du superviseur pour chaque poste** (onglet *Candidats et séances*, champ
+*Mode de vote*, avant l’ouverture ; le formulaire *Toute la promotion en une fois* a aussi un
+choix *Mode*) :
+
+| Mode | Comment on vote |
+|---|---|
+| **En ligne, avec les codes** | Sur son téléphone, avec son code. Le superviseur peut **en plus** ouvrir un *bureau d’appoint* sur un site (bouton dans la séance), pour ceux qui n’ont pas de téléphone ou ont perdu leur code. |
+| **Au bureau de vote seulement** | Uniquement dans un isoloir. Un code tapé en ligne est refusé : *Ce vote se fait au bureau de vote*. |
+
+Le mode se verrouille à l’ouverture. Dans tous les cas, **une seule voix par étudiant et par
+poste** : s’il a voté en ligne, le bureau le refuse ; s’il a voté au bureau, son code ne sert plus
+pour ce poste.
+
+**Le jour du vote (onglet *Bureau de vote*)**
+
+1. **Installer les isoloirs** : sur chaque tablette ou téléphone qui servira d’isoloir, un
+   distributeur (ou le superviseur) se connecte, ouvre *Bureau de vote*, choisit le site et touche
+   *Installer un isoloir sur cet appareil*. L’appareil se déconnecte du compte et devient
+   *Isoloir 1*, *Isoloir 2*… Il ne sert plus qu’à voter (page `/isoloir`, sans menu).
+2. **Vérifier l’identité** : l’agent (le distributeur, sur son propre téléphone) demande la carte
+   d’étudiant, ou à défaut le nom complet, et cherche l’étudiant (les mots peuvent être dans
+   n’importe quel ordre).
+3. **Autoriser** : *Autoriser à voter · Isoloir 1*. L’isoloir affiche les bulletins de la
+   promotion de l’étudiant, **jamais son nom**. L’étudiant vote seul ; l’isoloir dit *Votre vote
+   est enregistré* puis revient en attente. Sans activité pendant 3 minutes, il se libère tout seul.
+4. Un étudiant absent de la liste s’ajoute *hors liste* dans *Inscription et codes*, comme avant.
+
+L’**observateur** voit l’état des isoloirs (libre, occupé) et le nombre de passages, sans noms.
+
+**Le secret du vote reste entier** : l’isoloir vote avec le code de l’étudiant (le sien, ou un code
+créé pour l’occasion, que personne ne voit et qui est annulé à la sortie). Le choix ne va que dans
+le compteur de voix, sans heure ni ordre : rien ne relie un étudiant à son choix, même pour
+l’agent qui l’a vu entrer dans l’isoloir.
+
+Le code est dans `src/services/bureau.js`, `src/routes/bureau.js`, `public/js/admin/bureau.js`
+et `public/js/isoloir.js`.
+
+---
+
 ## 10. Ouvrir plusieurs votes d’un coup et voir les résultats en grand
 
 - **Ouverture groupée** : dans l’onglet *Candidats et séances*, quand une promotion est choisie, la carte

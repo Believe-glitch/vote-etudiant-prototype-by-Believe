@@ -98,6 +98,13 @@ function blocScrutin(s) {
     // On ne rappelle jamais pour qui il a voté.
     etat = '<span class="pastille pastille-vote">✓ Vous avez voté</span>';
     contenu = '<p class="texte-doux">Merci ! Les résultats seront visibles ici quand le superviseur les dévoilera.</p>';
+  } else if (voteOuvert && s.modeVote === 'bureau') {
+    // Ce poste se vote sur place : le code ne sert pas ici.
+    etat = '<span class="pastille pastille-ouvert">Au bureau de vote</span>';
+    contenu = `
+      <div data-seance="${s.id}">${blocSeance(seance)}</div>
+      <p class="section">Ce vote se fait <strong>sur place, au bureau de vote</strong> de votre site.
+        Présentez-vous avec votre carte d’étudiant : l’agent vérifie votre identité, puis vous votez seul dans l’isoloir.</p>`;
   } else if (voteOuvert) {
     contenu = `
       <div data-seance="${s.id}">${blocSeance(seance)}</div>
@@ -124,6 +131,7 @@ function blocScrutin(s) {
     // Pas encore ouvert : les candidats sont repliés, pour garder la page courte.
     etat = '<span class="pastille">Pas encore ouvert</span>';
     contenu = `
+      ${s.modeVote === 'bureau' ? '<p class="petit">Ce vote se fera au bureau de vote, avec votre carte d’étudiant.</p>' : ''}
       <details class="candidats-replies">
         <summary>
           <span class="mini-photos">${s.candidats.slice(0, 4).map((c) => photoCandidat(c, 'mini')).join('')}</span>
