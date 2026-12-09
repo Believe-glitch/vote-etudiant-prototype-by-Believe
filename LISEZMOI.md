@@ -98,6 +98,12 @@ Ouvre trois fenêtres : une pour le **distributeur**, une pour le **superviseur*
    la page projetée lance l’animation.
 6. **Observateur** → onglet *Journal* : toutes les actions sont tracées, sans aucun code.
 
+La démonstration compte **24 promotions** (251 étudiants fictifs) : Informatique, Droit, Médecine,
+Communication et Sciences économiques à Lingwala ; Informatique, Santé publique et Sciences
+économiques à N’djili. Chaque promotion a ses candidats et leurs portraits dessinés. Sur une
+démonstration déjà en ligne, les promotions qui manquent sont ajoutées toutes seules au démarrage
+(une seule fois), sans toucher à ce qui existe (`src/base/demo.js`, `PROMOTIONS_DEMO_AJOUTEES`).
+
 Cas particuliers déjà prêts dans la démonstration :
 - **L3 Génie logiciel (Lingwala), secrétaire** : un seul candidat → *Déclarer élu(e) d’office* ;
 - **L1 Santé publique (N’djili), CPA** : aucun candidat → poste vacant ;

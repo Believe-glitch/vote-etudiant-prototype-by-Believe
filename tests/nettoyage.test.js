@@ -174,7 +174,7 @@ test('tout remettre comme au départ', async () => {
   const [{ avant }] = await sql`select count(*)::int as avant from journal`;
   const r = await nettoyer(superviseur, 'tout');
   assert.equal(r.statut, 200);
-  assert.equal(r.json.resume.etudiants, 93);          // les étudiants de la démonstration
+  assert.equal(r.json.resume.etudiants, 251);         // les étudiants de la démonstration (24 promotions)
   assert.ok(r.json.resume.codes > 0);                  // leurs codes de démonstration
 
   const [{ essais }] = await sql`select count(*)::int as essais from etudiant where nom ilike 'essai'`;
