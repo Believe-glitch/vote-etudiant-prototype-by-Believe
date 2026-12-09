@@ -13,7 +13,7 @@ import fichiersStatiques from '@fastify/static';
 import { ErreurMetier } from './services/erreurs.js';
 import { Direct } from './services/direct.js';
 import { LimiteurEchecs } from './services/limiteur.js';
-import { lireSession, COOKIE_ETUDIANT, COOKIE_ADMIN, supprimerSessionsExpirees } from './services/sessions.js';
+import { lireSession, COOKIE_ETUDIANT, COOKIE_ADMIN, COOKIE_ISOLOIR, supprimerSessionsExpirees } from './services/sessions.js';
 import { routesPubliques } from './routes/public.js';
 import { routesEtudiant } from './routes/etudiant.js';
 import { routesAdmin } from './routes/admin.js';
@@ -23,6 +23,7 @@ import { routesAdminNettoyage } from './routes/admin-nettoyage.js';
 import { routesAdminImport } from './routes/admin-import.js';
 import { routesAdminCoupons } from './routes/admin-coupons.js';
 import { routesMurPublic, routesMurAdmin } from './routes/mur.js';
+import { routesAdminBureau, routesIsoloir } from './routes/bureau.js';
 
 const DOSSIER_PAGES = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -100,6 +101,13 @@ export async function construireApplication({ config, sql, journalisation = true
     requete.codeId = codeId;
   });
 
+  // Avant une route réservée à un isoloir du bureau de vote.
+  app.decorate('exigerIsoloir', async (requete) => {
+    const isoloirId = await lireSession(sql, 'isoloir', requete.cookies[COOKIE_ISOLOIR]);
+    if (!isoloirId) throw new ErreurMetier('Cet appareil n’est pas un isoloir.', 401);
+    requete.isoloirId = isoloirId;
+  });
+
   // Avant une route réservée à certains rôles d'officiels.
   app.decorate('exigerRole', (...rolesAutorises) => async (requete) => {
     const adminId = await lireSession(sql, 'admin', requete.cookies[COOKIE_ADMIN]);
@@ -160,6 +168,8 @@ export async function construireApplication({ config, sql, journalisation = true
   await app.register(routesAdminCoupons, { prefix: '/api/admin' });
   await app.register(routesMurPublic, { prefix: '/api' });
   await app.register(routesMurAdmin, { prefix: '/api/admin' });
+  await app.register(routesAdminBureau, { prefix: '/api/admin' });
+  await app.register(routesIsoloir, { prefix: '/api/isoloir' });
 
   // --- Tâches régulières --------------------------------------------------
 

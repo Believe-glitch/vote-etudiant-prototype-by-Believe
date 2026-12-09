@@ -9,8 +9,10 @@ import { randomBytes, createHash } from 'node:crypto';
 
 export const COOKIE_ETUDIANT = 'session_etudiant';
 export const COOKIE_ADMIN = 'session_admin';
+export const COOKIE_ISOLOIR = 'session_isoloir';
 
-const DUREE_MINUTES = { etudiant: 120, admin: 8 * 60 };
+// Un isoloir reste installé toute une journée de vote.
+const DUREE_MINUTES = { etudiant: 120, admin: 8 * 60, isoloir: 14 * 60 };
 
 function empreinteJeton(jeton) {
   return createHash('sha256').update(jeton).digest('hex');
@@ -25,7 +27,7 @@ export async function ouvrirSession(sql, type, referenceId) {
   return { jeton, dureeSecondes: DUREE_MINUTES[type] * 60 };
 }
 
-// Renvoie l'id du code (étudiant) ou du compte (admin), ou null.
+// Renvoie l'id du code (étudiant), du compte (admin) ou de l'isoloir, ou null.
 export async function lireSession(sql, type, jeton) {
   if (!jeton || typeof jeton !== 'string' || jeton.length > 100) return null;
   const [session] = await sql`

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b4fa3">
+  <meta name="robots" content="noindex">
+  <title>Isoloir – URKIMeVote</title>
+  <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/images/icone-180.png?v=2">
+  <script src="/js/theme.js?v=4"></script>
+  <link rel="stylesheet" href="/css/style.css?v=9">
+  <script type="module" src="/js/isoloir.js"></script>
+</head>
+<body class="page-isoloir">
+  <!-- Pas de menu ni de lien : l'isoloir ne sert qu'à voter. -->
+  <header class="entete">
+    <div class="entete-contenu">
+      <span class="logo">
+        <span class="entete-ecusson"><img src="/images/ecusson-urkim-144.webp" alt="" width="129" height="144"></span>
+        <span class="logo-mot" aria-label="URKIMeVote">URKIM<span class="logo-accent">e</span><svg class="logo-tel" viewBox="0 -12 70 116" aria-hidden="true"><rect class="tel-trait" x="6" y="4" width="52" height="96" rx="13"/><line class="tel-trait tel-fin" x1="26" y1="15" x2="38" y2="15"/><circle class="tel-plein" cx="32" cy="87" r="3.2"/><path class="tel-halo" d="M20 39 L31 62 L62 -6"/><path class="tel-v" d="M20 39 L31 62 L62 -6"/></svg>ote</span>
+      </span>
+      <span id="nom-isoloir" class="isoloir-nom"></span>
+    </div>
+  </header>
+
+  <main>
+    <div id="message-isoloir"></div>
+    <div id="isoloir" aria-live="polite">
+      <p class="texte-doux">Chargement…</p>
+    </div>
+  </main>
+
+  <dialog id="confirmation" aria-labelledby="titre-confirmation">
+    <h2 id="titre-confirmation">Confirmer mon vote</h2>
+    <p id="texte-confirmation"></p>
+    <p class="texte-doux petit">Attention : une fois validé, votre vote ne peut plus être changé.</p>
+    <div class="rangee-boutons">
+      <button id="confirmer" class="bouton bouton-accent" type="button">Confirmer mon vote</button>
+      <button id="annuler" class="bouton bouton-contour" type="button">Annuler</button>
+    </div>
+  </dialog>
+</body>
+</html>

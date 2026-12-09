@@ -1015,3 +1015,34 @@ div.mur-photo { display: grid; place-items: center; font-weight: 800; }
 .mur-vide strong { display: block; color: var(--texte); font-size: 1.05rem; margin-bottom: 0.3rem; }
 .mur-annee-choix { white-space: nowrap; }
 .mur-anciens-liens .bouton-lien { margin: 0 0.15rem; }
+
+/* --- Bureau de vote (onglet des officiels) et isoloir ------------------------ */
+
+.champ-court { margin: 0; }
+.champ-court select { width: auto; min-width: 10rem; }
+.rangee-pastilles { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.isoloirs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.6rem; margin-top: 0.8rem; }
+.isoloir-etat { display: flex; flex-direction: column; gap: 0.15rem; border-radius: 12px; padding: 0.7rem 0.9rem; }
+.isoloir-etat .bouton-lien { align-self: flex-start; color: inherit; font-weight: 400; }
+.isoloir-libre { background: var(--ok-fond); color: var(--ok-texte); }
+.isoloir-occupe { background: var(--or-fond); color: var(--or-texte); }
+.resultats-bureau { list-style: none; padding: 0; margin: 0.8rem 0 0; display: grid; gap: 0.5rem; }
+.resultat-bureau {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; flex-wrap: wrap;
+  border: 1px solid var(--trait); border-radius: 12px; padding: 0.7rem 0.9rem;
+}
+.ligne-appoint {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap;
+  margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px dashed var(--trait);
+}
+
+.isoloir-nom { margin-left: auto; color: var(--barre-texte); font-weight: 600; }
+.isoloir-ecran { text-align: center; padding: 3rem 1.2rem; margin-top: 1.5rem; }
+.isoloir-ecran h1 { margin: 0.6rem 0 0.4rem; }
+.isoloir-ecran p { margin: 0.2rem 0; }
+.isoloir-icone {
+  width: 56px; height: 56px; fill: none; stroke: var(--bleu);
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.isoloir-merci .isoloir-icone { stroke: var(--ok); }
+.bandeau-isoloir p { margin: 0.2rem 0; }
