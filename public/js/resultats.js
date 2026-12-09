@@ -17,6 +17,7 @@ lancerDecomptes();
 const scrutinId = Number(new URLSearchParams(location.search).get('scrutin'));
 
 let versionConnue = null;
+const ORDRE_POSTES = { CP: 1, CPA: 2, SECRETAIRE: 3, PRESIDENCE: 4 };
 
 if (scrutinId) demarrerDetail();
 else demarrerListe();
@@ -70,14 +71,29 @@ async function demarrerListe() {
             ${blocSeance(s)}
           </a>`).join('');
     appliquerLargeurs(zoneAttente);
+    // Une carte par promotion (la présidence à part), avec une ligne par poste :
+    // avec 24 promotions, la page reste courte même quand tout est dévoilé.
+    // Les promotions suivent l'ordre de la liste (le plus récent d'abord).
+    const groupes = new Map();
+    for (const r of resultats) {
+      const cle = r.promotionId ?? 'presidence';
+      if (!groupes.has(cle)) groupes.set(cle, { titre: r.promotion ?? 'Présidence de l’université', lignes: [] });
+      groupes.get(cle).lignes.push(r);
+    }
     zoneDevoiles.innerHTML = resultats.length === 0
       ? `<p class="texte-doux">${devoiles.length === 0 ? 'Aucun résultat dévoilé pour le moment.' : 'Aucun résultat ne correspond à ces filtres.'}</p>`
-      : resultats.map((r) => `
-          <a class="carte" href="/resultats?scrutin=${r.id}" data-resultat="${r.id}">
-            <h3>${e(r.nomPoste)}${r.tour > 1 ? ` · ${r.tour}e tour` : ''}</h3>
-            <p class="texte-doux petit">${e(r.promotion ?? 'Toute l’université')}</p>
-            <span class="pastille pastille-devoile">${r.eluDOffice ? 'Élu(e) d’office' : r.complet ? 'Résultats complets' : 'Résultats partiels'}</span>
-          </a>`).join('');
+      : [...groupes.values()].map((g) => `
+          <div class="carte groupe-resultats">
+            <h3>${e(g.titre)}</h3>
+            <ul class="lignes-resultats">
+              ${g.lignes.sort((a, b) => (ORDRE_POSTES[a.poste] - ORDRE_POSTES[b.poste]) || (a.tour - b.tour)).map((r) => `
+                <li><a href="/resultats?scrutin=${r.id}" data-resultat="${r.id}">
+                  <span class="ligne-resultat-poste">${e(r.nomPoste)}${r.tour > 1 ? ` · ${r.tour}e tour` : ''}</span>
+                  <span class="pastille ${r.eluDOffice || r.complet ? 'pastille-devoile' : 'pastille-info'}">${r.eluDOffice ? 'Élu(e) d’office' : r.complet ? 'Complet' : 'Partiel'}</span>
+                  <span class="fleche" aria-hidden="true">›</span>
+                </a></li>`).join('')}
+            </ul>
+          </div>`).join('');
     zoneCompte.textContent = texteCompte(resultats.length, devoiles.length);
     montrerNombreFiltres();
   }

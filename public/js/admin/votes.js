@@ -213,7 +213,7 @@ export async function afficherVotes(conteneur, moi) {
       appoint = `
         <div class="ligne-appoint">
           <span class="petit">${se.bureauAppoint
-            ? '<span class="pastille pastille-ouvert">Bureau d’appoint ouvert</span>'
+            ? '<span class="pastille pastille-info">Bureau d’appoint ouvert</span>'
             : '<span class="texte-doux">Pas de bureau d’appoint</span>'}</span>
           ${estSuperviseur ? `<button class="bouton bouton-contour bouton-petit" type="button" data-action="appoint"
             data-actif="${se.bureauAppoint ? 'non' : 'oui'}" data-scrutin="${s.id}" data-campus="${se.campusId}">

@@ -513,10 +513,14 @@ En dernier recours (base abîmée), on peut encore tout effacer depuis Neon : **
   Le « e », le téléphone et le V restent toujours en or. Sur un fond clair, ajoute la classe
   `sur-clair` : les lettres deviennent foncées.
 - **L’icône de l’onglet** est `public/favicon.svg` ; celle des téléphones, `public/images/icone-180.png`.
-  Si tu changes l’icône, augmente le numéro `?v=2` dans les pages : sinon les navigateurs gardent
-  l’ancienne en mémoire. Même chose pour `style.css?v=3` et `theme.js?v=3` si tu les modifies
-  beaucoup (le serveur demande déjà aux navigateurs de vérifier à chaque visite, mais certains
-  gardent quand même l’ancienne version).
+- **Les numéros de version sont automatiques.** Dans les pages, la feuille de style, le script du
+  thème et les icônes s’écrivent avec `?v=auto` (ex. `/css/style.css?v=auto`). Au démarrage, le
+  serveur remplace `auto` par une empreinte du fichier : dès qu’il change, les navigateurs prennent
+  la nouvelle version ; tant qu’il ne change pas, ils le gardent en mémoire (pages plus rapides).
+  Il n’y a plus rien à changer à la main (`src/services/pages.js`).
+- **Les couleurs des cartes** suivent une règle, décrite en tête de la section « Cartes » de
+  `style.css` : trait bleu pour un contenu, pas de trait pour un outil (filtres, formulaires), cadre
+  or seulement pour un vote ouvert ou les élus, trait rouge pour ce qui efface.
 - **Le logo en image**, pour tes diapositives et tes documents : `public/images/logo-urkimevote-fond-fonce.png`
   (lettres blanches, à poser sur un fond bleu) et `logo-urkimevote-fond-clair.png` (lettres bleues, pour
   un fond blanc). Leur fond est transparent.

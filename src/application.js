@@ -25,6 +25,7 @@ import { routesAdminCoupons } from './routes/admin-coupons.js';
 import { routesMurPublic, routesMurAdmin } from './routes/mur.js';
 import { routesAdminBureau, routesIsoloir } from './routes/bureau.js';
 import { routesAdminStructure } from './routes/admin-structure.js';
+import { preparerPages } from './services/pages.js';
 
 const DOSSIER_PAGES = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -93,6 +94,33 @@ export async function construireApplication({ config, sql, journalisation = true
     maxAge: 0,
   });
 
+  // Les pages HTML passent par ici : leurs liens vers la feuille de style et les
+  // icônes reçoivent un numéro de version automatique (voir services/pages.js).
+  // En développement, les pages sont relues à chaque demande : une modification
+  // du CSS se voit sans redémarrer le serveur.
+  let pages = await preparerPages(DOSSIER_PAGES);
+  const pagesAJour = async () => (config.enProduction ? pages : (pages = await preparerPages(DOSSIER_PAGES)));
+  for (const adresse of pages.pages.keys()) {
+    app.get(adresse, async (requete, reponse) => {
+      const { pages: html } = await pagesAJour();
+      return reponse.type('text/html; charset=utf-8').header('Cache-Control', 'no-cache').send(html.get(adresse));
+    });
+    // « /admin » sans barre finale : on renvoie vers « /admin/ ».
+    if (adresse.length > 1 && adresse.endsWith('/')) {
+      app.get(adresse.slice(0, -1), async (requete, reponse) => reponse.redirect(adresse));
+    }
+  }
+  // Un fichier demandé avec SA version actuelle (?v=…) ne changera jamais :
+  // le navigateur peut le garder un an sans rien redemander.
+  app.addHook('onSend', async (requete, reponse) => {
+    const [adresse, recherche] = requete.url.split('?');
+    if (!recherche || adresse.startsWith('/api/')) return;
+    const version = new URLSearchParams(recherche).get('v');
+    if (reponse.statusCode === 200 && pages.estVersionActuelle(adresse, version)) {
+      reponse.header('Cache-Control', 'public, max-age=31536000, immutable');
+    }
+  });
+
   // --- Contrôle des connexions -------------------------------------------
 
   // Avant une route réservée aux étudiants connectés.
@@ -154,7 +182,7 @@ export async function construireApplication({ config, sql, journalisation = true
     if (requete.url.startsWith('/api/')) {
       return reponse.code(404).send({ erreur: 'Adresse inconnue.' });
     }
-    return reponse.code(404).sendFile('404.html');
+    return reponse.code(404).type('text/html; charset=utf-8').send(pages.page404);
   });
 
   // --- Routes ----------------------------------------------------------------
