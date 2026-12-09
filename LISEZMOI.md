@@ -344,7 +344,11 @@ L’appariteur importe la liste des étudiants envoyée par le secrétariat (ong
    - les **nouveaux étudiants**, les **corrections** de nom, les **changements de promotion** ;
    - les **étudiants absents du fichier** : ils sont retirés de la liste (case à décocher pour les garder),
      sauf ceux qui **ont déjà voté**, toujours gardés ;
-   - une alerte si le fichier contient beaucoup moins d’étudiants que la liste actuelle.
+   - une alerte si le fichier contient beaucoup moins d’étudiants que la liste actuelle ;
+   - les **facultés et promotions qui n’existent pas encore** (ex. « L1 · Sciences politiques ») :
+     une case *Créer ces facultés et promotions pendant l’import* les crée avec leurs votes. Le sigle
+     d’une nouvelle faculté est proposé d’après son nom (Sciences politiques → POL). Les sites, eux,
+     ne se créent pas ici.
 4. **Appliquer** : tout est enregistré d’un coup et noté au journal (« Liste officielle importée »).
 
 Règles importantes :
@@ -358,6 +362,25 @@ Règles importantes :
 
 Le code est dans `src/services/import-liste.js` (lecture, comparaison, enregistrement) et
 `public/js/admin/import.js` (la page). Les tests : `tests/import.test.js`.
+
+### La structure de l’université (appariteur)
+
+Onglet *Structure de l’université* : les **sites**, les **facultés** (avec leur sigle de 3 lettres)
+et leurs **promotions** (niveau et filière), site par site. L’appariteur ajoute, corrige et supprime ;
+le superviseur et l’observateur consultent.
+
+- **Chaque nouvelle promotion reçoit ses votes** (CP, CPA, secrétaire) ; chaque nouveau site, sa
+  séance pour la présidence.
+- Le **sigle** d’un site (LIN) ou d’une faculté (INF) et le **niveau** d’une promotion (L2) sont dans
+  les codes (L2INF-LIN-…) : ils ne changent plus dès qu’un code a été créé avec eux. Les noms et la
+  filière, oui.
+- On ne supprime qu’une **promotion vide** (aucun étudiant, aucun candidat, aucun vote) et une
+  **faculté sans promotion**.
+- Le niveau s’écrit avec une lettre et un chiffre : G1, L2, M1, B3…
+
+Pour le site réel (base vide), l’ordre est : créer les sites et facultés ici, puis importer les
+listes (les promotions peuvent être créées pendant l’import). Le code est dans
+`src/services/structure.js` et `public/js/admin/structure.js`. Les tests : `tests/structure.test.js`.
 
 ---
 

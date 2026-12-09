@@ -33,41 +33,44 @@ export async function preparerBase(sql, config) {
 }
 
 // Chaque promotion a trois scrutins (CP, CPA, secrétaire) et l'université
-// a un scrutin de présidence. Si on ajoute une promotion plus tard, ses
-// scrutins seront créés au prochain démarrage.
+// a un scrutin de présidence. Appelée au démarrage, et à chaque ajout d'une
+// promotion ou d'un site (onglet « Structure de l'université », import).
 export async function creerScrutinsManquants(sql) {
-  await sql.begin(async (tx) => {
-    await tx`
-      insert into scrutin (poste, promotion_id)
-      select poste, pr.id
-      from promotion pr
-      cross join (values ('CP'), ('CPA'), ('SECRETAIRE')) as postes(poste)
-      on conflict do nothing`;
+  await sql.begin((tx) => creerScrutinsManquantsDans(tx));
+}
 
-    // La présidence attribue deux places : président (1er) et vice-président (2e).
-    await tx`
-      insert into scrutin (poste, promotion_id, nombre_places)
-      values ('PRESIDENCE', null, 2)
-      on conflict do nothing`;
+// La même chose, dans une transaction déjà ouverte.
+export async function creerScrutinsManquantsDans(tx) {
+  await tx`
+    insert into scrutin (poste, promotion_id)
+    select poste, pr.id
+    from promotion pr
+    cross join (values ('CP'), ('CPA'), ('SECRETAIRE')) as postes(poste)
+    on conflict do nothing`;
 
-    // Une séance pour le site de la promotion…
-    await tx`
-      insert into seance (scrutin_id, campus_id)
-      select s.id, pr.campus_id
-      from scrutin s
-      join promotion pr on pr.id = s.promotion_id
-      on conflict do nothing`;
+  // La présidence attribue deux places : président (1er) et vice-président (2e).
+  await tx`
+    insert into scrutin (poste, promotion_id, nombre_places)
+    values ('PRESIDENCE', null, 2)
+    on conflict do nothing`;
 
-    // … et une séance par site pour la présidence (seulement pour les
-    // tours qui n'ont pas encore commencé).
-    await tx`
-      insert into seance (scrutin_id, campus_id)
-      select s.id, c.id
-      from scrutin s
-      cross join campus c
-      where s.poste = 'PRESIDENCE' and s.statut = 'preparation'
-      on conflict do nothing`;
-  });
+  // Une séance pour le site de la promotion…
+  await tx`
+    insert into seance (scrutin_id, campus_id)
+    select s.id, pr.campus_id
+    from scrutin s
+    join promotion pr on pr.id = s.promotion_id
+    on conflict do nothing`;
+
+  // … et une séance par site pour la présidence (seulement pour les
+  // tours qui n'ont pas encore commencé).
+  await tx`
+    insert into seance (scrutin_id, campus_id)
+    select s.id, c.id
+    from scrutin s
+    cross join campus c
+    where s.poste = 'PRESIDENCE' and s.statut = 'preparation'
+    on conflict do nothing`;
 }
 
 async function creerComptesDemo(sql, motDePasse) {

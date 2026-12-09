@@ -54,6 +54,7 @@ export async function afficherImport(conteneur) {
   let choix = {};
   let refus = [];
   let retirerAbsents = true;
+  let creerStructure = false;  // créer les facultés et promotions qui manquent
 
   async function chargerHistorique() {
     const { voteOuvert, imports } = await api('/api/admin/import/historique');
@@ -87,6 +88,7 @@ export async function afficherImport(conteneur) {
       choix = {};
       refus = [];
       retirerAbsents = true;
+      creerStructure = false;
       afficherMessage(zoneMessage, '');
       if (lecture.manquants.length > 0) montrerChoix();
       else await montrerApercu();
@@ -129,7 +131,7 @@ export async function afficherImport(conteneur) {
   }
 
   function corps(extra = {}) {
-    return { nomFichier: lecture.nomFichier, lignes: lecture.lignes, choix, refusRapprochements: refus, ...extra };
+    return { nomFichier: lecture.nomFichier, lignes: lecture.lignes, choix, refusRapprochements: refus, creerStructure, ...extra };
   }
 
   // --- Étape 3 : l'aperçu -------------------------------------------------------
@@ -196,6 +198,20 @@ export async function afficherImport(conteneur) {
         (${incompletes.map((p) => `${e(p.libelle)} : ${p.etudiants} sur ${p.actuels}`).join(' · ')}).
         Est-ce bien la liste complète ? Sinon, décochez « Retirer » ci-dessous.</div>`;
 
+    // Des lignes pour une faculté ou une promotion qui n'existe pas encore.
+    const aCreer = a.aCreer ?? { facultes: [], promotions: [] };
+    const lignesACreer = aCreer.promotions.reduce((total, p) => total + p.lignes, 0);
+    const blocACreer = aCreer.promotions.length === 0 ? '' : `
+      <div class="bloc-diff diff-plus bloc-a-creer"><h3>${pluriel(lignesACreer, 'ligne concerne', 'lignes concernent')} une promotion qui n’existe pas encore</h3><ul>
+        ${aCreer.facultes.map((f) => `<li><strong>${e(f.nom)}</strong> <span class="sigle">${e(f.sigle)}</span> <span class="pastille pastille-nouveau">Nouvelle faculté</span></li>`).join('')}
+        ${aCreer.promotions.map((p) => `<li>${e(p.libelle)} <span class="pastille pastille-nouveau">Nouvelle promotion</span> <span class="petit texte-doux">(${pluriel(p.lignes, 'étudiant', 'étudiants')})</span></li>`).join('')}
+      </ul>
+      <label class="case-inline"><input type="checkbox" id="creer-structure" ${creerStructure ? 'checked' : ''}>
+        Créer ${aCreer.facultes.length + aCreer.promotions.length > 1 ? 'ces facultés et promotions' : 'cette promotion'} pendant l’import</label>
+      <p class="petit texte-doux">Vérifiez l’orthographe : une faute dans le nom d’une faculté créerait une faculté en trop.
+        ${aCreer.facultes.length ? 'Le sigle sert dans les codes (ex. L1' + e(aCreer.facultes[0].sigle) + '-LIN-…) ; vous pourrez le corriger dans l’onglet « Structure de l’université » tant qu’aucun code n’est remis.' : ''}</p>
+      </div>`;
+
     const blocErreurs = a.erreurs.total === 0 ? '' : `
       <div class="message message-erreur"><strong>${pluriel(a.erreurs.total, 'ligne ignorée', 'lignes ignorées')} :</strong><br>
         ${a.erreurs.exemples.map((x) => `ligne ${x.numero} : ${e(x.raison)} (${e(x.nomComplet)})`).join(' · ')}${a.erreurs.total > a.erreurs.exemples.length ? ' …' : ''}</div>`;
@@ -215,7 +231,7 @@ export async function afficherImport(conteneur) {
           <div class="tuile tuile-gris"><b>${premierImport ? a.doublons.total : a.inchanges}</b><span>${premierImport ? `doublon${a.doublons.total > 1 ? 's' : ''}` : `inchangé${a.inchanges > 1 ? 's' : ''}`}</span></div>
         </div>
         ${tableauPromotions()}
-        ${blocIncomplet}${blocErreurs}${blocDoublons}
+        ${blocIncomplet}${blocACreer}${blocErreurs}${blocDoublons}
         ${premierImport ? '' : blocNouveaux}${blocCorrections}${blocChangements}${blocBloques}${blocAbsents}
         ${a.regularises ? `<p class="petit">${pluriel(a.regularises, 'étudiant ajouté hors liste est', 'étudiants ajoutés hors liste sont')} dans ce fichier : la mention « Hors liste » sera retirée.</p>` : ''}
         ${a.horsListeGardes ? `<p class="petit texte-doux">${pluriel(a.horsListeGardes, 'étudiant ajouté hors liste n’est', 'étudiants ajoutés hors liste ne sont')} pas dans ce fichier : ${a.horsListeGardes > 1 ? 'ils restent' : 'il reste'} inscrit${a.horsListeGardes > 1 ? 's' : ''}, avec la mention « Hors liste ».</p>` : ''}
@@ -228,6 +244,10 @@ export async function afficherImport(conteneur) {
       </section>`;
 
     zoneSuite.querySelector('[data-action="annuler"]').onclick = recommencer;
+    zoneSuite.querySelector('#creer-structure')?.addEventListener('change', async (ev) => {
+      creerStructure = ev.target.checked;
+      await montrerApercu();
+    });
     zoneSuite.querySelector('#retirer-absents')?.addEventListener('change', async (ev) => {
       retirerAbsents = ev.target.checked;
       await montrerApercu();
@@ -246,6 +266,7 @@ export async function afficherImport(conteneur) {
 
   async function appliquer(a, premierImport) {
     const retires = retirerAbsents ? a.absents.exemples.filter((x) => !x.aVote).length : 0;
+    const creees = creerStructure && a.aCreer ? a.aCreer.promotions.length : 0;
     const ok = await confirmer({
       titre: premierImport ? 'Importer la liste ?' : 'Appliquer les changements ?',
       texte: [
@@ -253,6 +274,7 @@ export async function afficherImport(conteneur) {
         a.corrections.total ? pluriel(a.corrections.total, 'correction', 'corrections') : '',
         a.changements.total ? pluriel(a.changements.total, 'changement de promotion', 'changements de promotion') : '',
         retires ? pluriel(retires, 'étudiant retiré', 'étudiants retirés') : '',
+        creees ? pluriel(creees, 'promotion créée', 'promotions créées') : '',
       ].filter(Boolean).join(' · ') + '. L’import sera noté au journal.',
       bouton: premierImport ? 'Importer' : 'Appliquer',
     });
@@ -306,5 +328,7 @@ function resumeImport(i) {
   if (i.changesDePromotion) morceaux.push(pluriel(i.changesDePromotion, 'changé de promotion', 'changés de promotion'));
   if (i.retires) morceaux.push(pluriel(i.retires, 'retiré', 'retirés'));
   if (i.gardes) morceaux.push(pluriel(i.gardes, 'gardé', 'gardés'));
+  if (i.facultesCreees) morceaux.push(pluriel(i.facultesCreees, 'faculté créée', 'facultés créées'));
+  if (i.promotionsCreees) morceaux.push(pluriel(i.promotionsCreees, 'promotion créée', 'promotions créées'));
   return morceaux.length ? morceaux.join(' · ') : 'aucun changement';
 }

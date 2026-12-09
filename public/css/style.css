@@ -1048,3 +1048,32 @@ div.mur-photo { display: grid; place-items: center; font-weight: 800; }
 .bandeau-isoloir p { margin: 0.2rem 0; }
 .filtres-bureau { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
 .filtres-bureau select { width: 100%; }
+
+/* --- Structure de l'université ----------------------------------------------- */
+
+.sigle {
+  display: inline-block; font-family: var(--police-code); font-size: 0.78rem; font-weight: 600;
+  padding: 0.05rem 0.4rem; border-radius: 6px; background: var(--bleu-fond); color: var(--bleu-texte);
+  vertical-align: 0.1em;
+}
+.bouton-puce {
+  font: inherit; font-weight: 600; cursor: pointer; border-radius: 999px; padding: 0.4rem 0.9rem;
+  border: 1px solid var(--trait-fort); background: var(--carte); color: var(--texte);
+}
+.bouton-puce:hover { border-color: var(--bleu); }
+.bouton-puce-actif { background: var(--noir); border-color: var(--noir); color: var(--sur-noir); }
+.bouton-puce-actif .sigle { background: rgba(255, 255, 255, 0.18); color: inherit; }
+:root[data-theme="sombre"] .bouton-puce-actif { background: #fff; border-color: #fff; color: #0b1220; }
+:root[data-theme="sombre"] .bouton-puce-actif .sigle { background: var(--bleu-fond); color: var(--bleu-texte); }
+.faculte-structure { border: 1px solid var(--trait); border-radius: 12px; padding: 0.8rem 0.9rem; margin-top: 0.7rem; }
+.section-petite { margin-top: 0.5rem; }
+.puce-promotion {
+  font: inherit; font-size: 0.92rem; cursor: pointer; border-radius: 8px; padding: 0.3rem 0.65rem;
+  border: 1px solid transparent; background: var(--fond-2); color: var(--texte);
+}
+.puce-promotion:hover:not([disabled]) { border-color: var(--bleu); }
+.puce-promotion[disabled] { cursor: default; }
+.puce-promotion .texte-doux { font-size: 0.8rem; margin-left: 0.2rem; }
+.puce-ajout { background: transparent; border: 1px dashed var(--trait-fort); color: var(--bleu-texte); font-weight: 600; }
+.pastille-nouveau { background: var(--ok-fond); color: var(--ok-texte); }
+.bloc-a-creer .case-inline { margin: 0.4rem 0 0; font-weight: 600; }
