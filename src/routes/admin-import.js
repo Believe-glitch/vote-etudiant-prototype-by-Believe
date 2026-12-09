@@ -41,6 +41,7 @@ const corpsLignes = {
       },
     },
     retirerAbsents: { type: 'boolean' },
+    creerStructure: { type: 'boolean' },
     refusRapprochements: { type: 'array', maxItems: LIGNES_MAXIMUM, items: { type: 'string', pattern: '^[0-9]+:[0-9]+$' } },
   },
 };

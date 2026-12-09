@@ -24,6 +24,7 @@ import { routesAdminImport } from './routes/admin-import.js';
 import { routesAdminCoupons } from './routes/admin-coupons.js';
 import { routesMurPublic, routesMurAdmin } from './routes/mur.js';
 import { routesAdminBureau, routesIsoloir } from './routes/bureau.js';
+import { routesAdminStructure } from './routes/admin-structure.js';
 
 const DOSSIER_PAGES = fileURLToPath(new URL('../public', import.meta.url));
 
@@ -169,6 +170,7 @@ export async function construireApplication({ config, sql, journalisation = true
   await app.register(routesMurPublic, { prefix: '/api' });
   await app.register(routesMurAdmin, { prefix: '/api/admin' });
   await app.register(routesAdminBureau, { prefix: '/api/admin' });
+  await app.register(routesAdminStructure, { prefix: '/api/admin' });
   await app.register(routesIsoloir, { prefix: '/api/isoloir' });
 
   // --- Tâches régulières --------------------------------------------------

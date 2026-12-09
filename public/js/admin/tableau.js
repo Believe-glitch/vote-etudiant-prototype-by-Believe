@@ -1,5 +1,5 @@
 // Tableau de bord des officiels. Les onglets affichés dépendent du rôle :
-//   appariteur   : Listes officielles (import), Liste des inscrits au vote (lecture seule)
+//   appariteur   : Listes officielles (import), Liste des inscrits au vote (lecture seule), Structure de l'université
 //   distributeur : Inscription et codes, Coupons, Bureau de vote, Statistiques
 //   superviseur  : Candidats et séances, Bureau de vote, Liste des inscrits au vote, Statistiques, Journal, Mur des élus, Nettoyage
 //   observateur  : les mêmes, en lecture seule
@@ -16,6 +16,7 @@ import { afficherImport } from './import.js';
 import { afficherCoupons } from './coupons.js';
 import { afficherMur } from './mur.js';
 import { afficherBureau } from './bureau.js';
+import { afficherStructure } from './structure.js';
 
 const ONGLETS = {
   import: { titre: 'Listes officielles', roles: ['appariteur'], afficher: afficherImport },
@@ -24,6 +25,7 @@ const ONGLETS = {
   votes: { titre: 'Candidats et séances', roles: ['superviseur', 'observateur'], afficher: afficherVotes },
   bureau: { titre: 'Bureau de vote', roles: ['distributeur', 'superviseur', 'observateur'], afficher: afficherBureau },
   listes: { titre: 'Liste des inscrits au vote', roles: ['appariteur', 'superviseur', 'observateur'], afficher: afficherListes },
+  structure: { titre: 'Structure de l’université', roles: ['appariteur', 'superviseur', 'observateur'], afficher: afficherStructure },
   statistiques: { titre: 'Statistiques', roles: ['distributeur', 'superviseur', 'observateur'], afficher: afficherStatistiques },
   journal: { titre: 'Journal', roles: ['superviseur', 'observateur'], afficher: afficherJournal },
   mur: { titre: 'Mur des élus', roles: ['superviseur', 'observateur'], afficher: afficherMur },

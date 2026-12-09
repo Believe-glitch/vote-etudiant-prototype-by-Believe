@@ -29,6 +29,8 @@ import { ErreurMetier } from './erreurs.js';
 import { noterAuJournal } from './journal.js';
 import { nettoyerNom, nomPourComparer, nomComplet } from './distribution.js';
 import { libellePromotion } from './scrutins.js';
+import { ajouterFaculteDans, ajouterPromotionDans, proposerSigle, normaliserSigle } from './structure.js';
+import { creerScrutinsManquantsDans } from '../base/installation.js';
 
 export const TAILLE_MAXIMALE_FICHIER = 5 * 1024 * 1024;   // 5 Mo
 export const LIGNES_MAXIMUM = 5000;
@@ -257,7 +259,11 @@ function rangerLignes(structure, lignes, choix = {}) {
     if (matricule && matricule.length > 40) return refuser('matricule trop long');
 
     const campus = ligne.site ? trouverCampus(structure, ligne.site) : campusChoisi;
-    if (!campus) return refuser(ligne.site ? `site « ${ligne.site} » inconnu (Lingwala ou N’djili)` : 'site manquant');
+    if (!campus) {
+      return refuser(ligne.site
+        ? `site « ${ligne.site} » inconnu (${structure.campus.map((c) => c.nom).join(' ou ')})`
+        : 'site manquant');
+    }
     const faculte = ligne.faculte ? trouverFaculte(structure, ligne.faculte) : faculteChoisie;
     if (!faculte) return refuser(ligne.faculte ? `faculté « ${ligne.faculte} » inconnue` : 'faculté manquante');
     const niveau = ligne.niveau ? normaliserNiveau(ligne.niveau) : niveauChoisi;
@@ -276,6 +282,103 @@ function rangerLignes(structure, lignes, choix = {}) {
     }
     return { ...base, nomComplet: nomAffiche, promotionId: promotion.id };
   });
+}
+
+// --- 2 bis. Les facultés et promotions qui n'existent pas encore ----------------
+// Pour les lignes dont le site est connu, mais pas la faculté ou la promotion :
+// ce qu'il faudrait créer. L'appariteur voit cette liste dans l'aperçu et peut
+// demander de tout créer pendant l'import. Les sites, eux, ne se créent pas
+// ici (onglet « Structure de l'université »).
+function structureManquante(structure, lignes, choix = {}) {
+  const campusChoisi = choix.campusId ? structure.campus.find((c) => c.id === choix.campusId) : null;
+  const faculteChoisie = choix.faculteId ? structure.facultes.find((f) => f.id === choix.faculteId) : null;
+  const niveauChoisi = normaliserNiveau(choix.niveau);
+  const facultes = new Map();     // clé (nom simplifié) → { cle, nom, sigle, lignes }
+  const promotions = new Map();   // clé → { campusId, campus, faculteId, faculteCle, faculte, niveau, filiere, lignes }
+
+  for (const ligne of lignes) {
+    if (nettoyerNom(ligne.nom).length < 2 || (!nettoyerNom(ligne.postnom) && !nettoyerNom(ligne.prenom))) continue;
+    const campus = ligne.site ? trouverCampus(structure, ligne.site) : campusChoisi;
+    const niveau = ligne.niveau ? normaliserNiveau(ligne.niveau) : niveauChoisi;
+    if (!campus || !niveau) continue;
+
+    const faculte = ligne.faculte ? trouverFaculte(structure, ligne.faculte) : faculteChoisie;
+    let faculteCle = null;
+    if (!faculte) {
+      const nomFaculte = nettoyerNom(ligne.faculte);
+      if (nomFaculte.length < 2 || nomFaculte.length > 80) continue;
+      faculteCle = nomPourComparer(nomFaculte);
+      if (!facultes.has(faculteCle)) facultes.set(faculteCle, { cle: faculteCle, nom: nomFaculte, sigle: null, lignes: 0 });
+      facultes.get(faculteCle).lignes += 1;
+    }
+
+    const filiere = nettoyerNom(ligne.filiere);
+    if (filiere.length > 80) continue;
+    if (faculte) {
+      const possibles = structure.promotions.filter((p) =>
+        p.campus_id === campus.id && p.faculte_id === faculte.id && p.niveau === niveau);
+      const f = nomPourComparer(filiere);
+      const existe = f
+        ? possibles.some((p) => nomPourComparer(p.filiere) === f)
+        : possibles.length === 1 || possibles.some((p) => p.filiere === '');
+      if (existe || (!f && possibles.length > 1)) continue;
+    }
+    const cle = `${campus.id}|${faculte ? faculte.id : `nouvelle:${faculteCle}`}|${niveau}|${nomPourComparer(filiere)}`;
+    if (!promotions.has(cle)) {
+      promotions.set(cle, {
+        campusId: campus.id,
+        campus: campus.nom,
+        faculteId: faculte ? faculte.id : null,
+        faculteCle,
+        faculte: faculte ? faculte.nom : facultes.get(faculteCle).nom,
+        niveau,
+        filiere,
+        lignes: 0,
+      });
+    }
+    promotions.get(cle).lignes += 1;
+  }
+
+  // Le sigle de chaque nouvelle faculté : celui écrit dans le fichier s'il fait
+  // 3 lettres (« ECO »), sinon un sigle proposé d'après le nom.
+  const pris = structure.facultes.map((f) => f.sigle);
+  for (const f of facultes.values()) {
+    const ecrit = normaliserSigle(f.nom);
+    f.sigle = /^[A-Za-z]{3}$/.test(f.nom.trim()) && !pris.includes(ecrit) ? ecrit : proposerSigle(f.nom, pris);
+    pris.push(f.sigle);
+  }
+  return { facultes: [...facultes.values()], promotions: [...promotions.values()] };
+}
+
+const rienACreer = (aCreer) => aCreer.facultes.length === 0 && aCreer.promotions.length === 0;
+
+async function creerStructureManquante(tx, adminId, aCreer) {
+  const nouvellesFacultes = new Map();
+  for (const f of aCreer.facultes) {
+    const creee = await ajouterFaculteDans(tx, adminId, { sigle: f.sigle, nom: f.nom });
+    nouvellesFacultes.set(f.cle, creee.id);
+  }
+  for (const p of aCreer.promotions) {
+    await ajouterPromotionDans(tx, adminId, {
+      campusId: p.campusId,
+      faculteId: p.faculteId ?? nouvellesFacultes.get(p.faculteCle),
+      niveau: p.niveau,
+      filiere: p.filiere,
+    });
+  }
+  if (aCreer.promotions.length > 0) await creerScrutinsManquantsDans(tx);
+}
+
+// Pour l'écran : ce qui serait créé, sans les clés internes.
+function resumerACreer(aCreer) {
+  return {
+    facultes: aCreer.facultes.map((f) => ({ nom: f.nom, sigle: f.sigle, lignes: f.lignes })),
+    promotions: aCreer.promotions.map((p) => ({
+      libelle: `${p.niveau}${p.filiere ? ` ${p.filiere}` : ''} · ${p.faculte} · ${p.campus}`,
+      nouvelleFaculte: p.faculteId === null,
+      lignes: p.lignes,
+    })),
+  };
 }
 
 // --- 3. Comparer avec la liste actuelle ----------------------------------------
@@ -494,25 +597,53 @@ function resumer(comparaison) {
   };
 }
 
-// L'aperçu : rien n'est enregistré.
-export async function preparerImport(sql, { lignes, choix, refusRapprochements = [] }) {
+// L'aperçu : rien n'est enregistré. Avec creerStructure, les facultés et
+// promotions manquantes sont créées dans une transaction qu'on annule à la
+// fin : l'aperçu montre exactement ce que donnera l'import.
+const ANNULER_APERCU = Symbol('annuler l’aperçu');
+
+export async function preparerImport(sql, { lignes, choix, refusRapprochements = [], creerStructure = false }) {
   const structure = await lireStructure(sql);
-  const comparaison = await comparer(sql, structure, rangerLignes(structure, lignes, choix), { refus: refusRapprochements });
-  return { voteOuvert: await voteOuvert(sql), ...resumer(comparaison) };
+  const aCreer = structureManquante(structure, lignes, choix);
+  if (!creerStructure || rienACreer(aCreer)) {
+    const comparaison = await comparer(sql, structure, rangerLignes(structure, lignes, choix), { refus: refusRapprochements });
+    return { voteOuvert: await voteOuvert(sql), ...resumer(comparaison), aCreer: resumerACreer(aCreer) };
+  }
+  let apercu;
+  try {
+    await sql.begin(async (tx) => {
+      await creerStructureManquante(tx, null, aCreer);
+      const complete = await lireStructure(tx);
+      const comparaison = await comparer(tx, complete, rangerLignes(complete, lignes, choix), { refus: refusRapprochements });
+      apercu = { voteOuvert: await voteOuvert(tx), ...resumer(comparaison), aCreer: resumerACreer(aCreer) };
+      throw ANNULER_APERCU;
+    });
+  } catch (erreur) {
+    if (erreur !== ANNULER_APERCU) throw erreur;
+  }
+  return apercu;
 }
 
 // L'enregistrement. On refait la comparaison (la liste a pu changer depuis
 // l'aperçu), puis on applique tout dans une seule transaction.
 //   retirerAbsents   : retirer les étudiants qui ne sont plus dans le fichier ;
 //   refusRapprochements : les « corrections probables » refusées par l'appariteur.
-export async function appliquerImport(sql, adminId, { nomFichier, lignes, choix, retirerAbsents = true, refusRapprochements = [] }) {
+//   creerStructure   : créer d'abord les facultés et promotions qui manquent.
+export async function appliquerImport(sql, adminId, {
+  nomFichier, lignes, choix, retirerAbsents = true, refusRapprochements = [], creerStructure = false,
+}) {
   return sql.begin(async (tx) => {
     // Personne d'autre ne modifie la liste pendant l'import.
     await tx`lock table etudiant in share row exclusive mode`;
     if (await voteOuvert(tx)) {
       throw new ErreurMetier('Un vote est ouvert : la liste ne peut pas changer avant sa fermeture.', 409);
     }
-    const structure = await lireStructure(tx);
+    let structure = await lireStructure(tx);
+    const aCreer = creerStructure ? structureManquante(structure, lignes, choix) : { facultes: [], promotions: [] };
+    if (!rienACreer(aCreer)) {
+      await creerStructureManquante(tx, adminId, aCreer);
+      structure = await lireStructure(tx);
+    }
     const c = await comparer(tx, structure, rangerLignes(structure, lignes, choix), { refus: refusRapprochements });
     if (c.etudiantsLus === 0) throw new ErreurMetier('Aucun étudiant valable dans ce fichier : rien n’a été importé.');
 
@@ -558,6 +689,8 @@ export async function appliquerImport(sql, adminId, { nomFichier, lignes, choix,
       inchanges: c.inchanges,
       regularises: c.regularises.length,
       ignores: c.erreurs.length + c.doublons.length,
+      facultesCreees: aCreer.facultes.length,
+      promotionsCreees: aCreer.promotions.length,
       promotions: c.promotions.map((p) => `${p.libelle} : ${p.etudiants}`),
     };
     await noterAuJournal(tx, adminId, 'liste_importee', {
