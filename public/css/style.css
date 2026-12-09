@@ -1046,3 +1046,5 @@ div.mur-photo { display: grid; place-items: center; font-weight: 800; }
 }
 .isoloir-merci .isoloir-icone { stroke: var(--ok); }
 .bandeau-isoloir p { margin: 0.2rem 0; }
+.filtres-bureau { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+.filtres-bureau select { width: 100%; }

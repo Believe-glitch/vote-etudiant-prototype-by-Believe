@@ -52,10 +52,18 @@ export async function routesAdminBureau(app) {
       querystring: {
         type: 'object',
         required: ['campus', 'recherche'],
-        properties: { campus: entier, recherche: { type: 'string', maxLength: 80 } },
+        properties: {
+          campus: entier,
+          recherche: { type: 'string', maxLength: 80 },
+          faculte: entier,
+          promotion: entier,
+        },
       },
     },
-  }, async (requete) => chercherAuBureau(sql, requete.query.campus, requete.query.recherche));
+  }, async (requete) => chercherAuBureau(sql, requete.query.campus, requete.query.recherche, {
+    faculteId: requete.query.faculte ?? null,
+    promotionId: requete.query.promotion ?? null,
+  }));
 
   app.post('/bureau/autoriser', {
     preHandler: agent,

@@ -32,6 +32,11 @@ export async function afficherBureau(conteneur, moi) {
       <h2>Vérifier l’identité et autoriser</h2>
       <p class="texte-doux petit">Demandez la carte d’étudiant. Sans carte, demandez le nom complet
         (nom, postnom et prénom) et vérifiez-le sur place. Cherchez ensuite l’étudiant dans la liste.</p>
+      <div class="filtres-bureau">
+        <div class="champ"><label for="bureau-faculte">Faculté</label><select id="bureau-faculte"></select></div>
+        <div class="champ"><label for="bureau-promotion">Promotion</label><select id="bureau-promotion"></select></div>
+      </div>
+      <p id="bureau-choix-auto" class="petit texte-doux" hidden>Promotion choisie automatiquement : c’est la seule qui vote au bureau en ce moment.</p>
       <div class="champ"><label for="bureau-recherche">Nom complet ou matricule</label>
         <input id="bureau-recherche" type="search" placeholder="ex. Lokwa Mbuyi Plamédie" autocomplete="off"></div>
       <div id="message-bureau"></div>
@@ -58,6 +63,9 @@ export async function afficherBureau(conteneur, moi) {
   const zoneMessage = conteneur.querySelector('#message-bureau');
   const champRecherche = conteneur.querySelector('#bureau-recherche');
   const zoneResultats = conteneur.querySelector('#bureau-resultats');
+  const selectFaculte = conteneur.querySelector('#bureau-faculte');
+  const selectPromotion = conteneur.querySelector('#bureau-promotion');
+  const noteChoixAuto = conteneur.querySelector('#bureau-choix-auto');
 
   const memoire = sessionStorage.getItem(MEMOIRE);
   if (memoire && [...selectSite.options].some((o) => o.value === memoire)) selectSite.value = memoire;
@@ -65,6 +73,46 @@ export async function afficherBureau(conteneur, moi) {
   let etat = null;
   let resultats = [];
   let rechercheFaite = '';
+  let choixManuel = false;   // l'agent a choisi lui-même la faculté ou la promotion
+
+  // --- Faculté et promotion (facultatives) -------------------------------------
+
+  const options = (liste, texte) => liste.map((x) => `<option value="${x.id}">${e(texte(x))}</option>`).join('');
+
+  function remplirFacultes() {
+    if (!selectFaculte) return;
+    const campusId = Number(selectSite.value);
+    const facultes = structure.facultes.filter((f) =>
+      structure.promotions.some((p) => p.campusId === campusId && p.faculteId === f.id));
+    selectFaculte.innerHTML = `<option value="">Toutes</option>${options(facultes, (f) => f.nom)}`;
+    remplirPromotions();
+  }
+
+  function remplirPromotions() {
+    if (!selectPromotion) return;
+    const campusId = Number(selectSite.value);
+    const faculteId = Number(selectFaculte.value) || null;
+    const promotions = structure.promotions.filter((p) =>
+      p.campusId === campusId && (!faculteId || p.faculteId === faculteId));
+    selectPromotion.innerHTML = `<option value="">Toutes</option>${options(promotions,
+      (p) => (faculteId ? p.niveau + (p.filiere ? ` · ${p.filiere}` : '') : p.libelle.replace(/ · [^·]+$/, '')))}`;
+  }
+
+  // Si une seule promotion vote au bureau (et pas la présidence, qui concerne
+  // tout le site), on la choisit pour l'agent, tant qu'il n'a rien choisi lui-même.
+  function choisirPromotionAuto() {
+    if (!selectPromotion || choixManuel || !etat) return false;
+    const ids = new Set(etat.votes.map((v) => v.promotionId));
+    const seule = ids.size === 1 && !ids.has(null) ? [...ids][0] : null;
+    const promotion = seule ? structure.promotions.find((p) => p.id === seule) : null;
+    const voulue = promotion ? String(promotion.id) : '';
+    noteChoixAuto.hidden = !promotion;
+    if (selectPromotion.value === voulue) return false;
+    selectFaculte.value = promotion ? String(promotion.faculteId) : '';
+    remplirPromotions();
+    selectPromotion.value = voulue;
+    return true;
+  }
 
   // --- État du bureau ----------------------------------------------------------
 
@@ -76,7 +124,10 @@ export async function afficherBureau(conteneur, moi) {
       return;
     }
     afficherEtat();
-    if (estAgent) afficherResultats();
+    if (estAgent) {
+      if (choisirPromotionAuto() && rechercheFaite) await chercher();
+      else afficherResultats();
+    }
   }
 
   function afficherEtat() {
@@ -106,7 +157,8 @@ export async function afficherBureau(conteneur, moi) {
   function afficherResultats() {
     if (!zoneResultats || !rechercheFaite) return;
     if (resultats.length === 0) {
-      zoneResultats.innerHTML = '<p class="texte-doux">Personne sur ce site ne correspond. Vérifiez l’orthographe, ou essayez le matricule.</p>';
+      zoneResultats.innerHTML = `<p class="texte-doux">Personne ne correspond${selectPromotion.value ? ' dans cette promotion' : ' sur ce site'}.
+        Vérifiez l’orthographe, essayez le matricule${selectPromotion.value || selectFaculte.value ? ', ou choisissez « Toutes »' : ''}.</p>`;
       return;
     }
     const libre = premierLibre();
@@ -117,7 +169,7 @@ export async function afficherBureau(conteneur, moi) {
       } else if (r.aVoter.length > 0) {
         etatEtudiant = libre
           ? `<button class="bouton bouton-accent bouton-petit" type="button" data-autoriser="${r.id}">Autoriser à voter · Isoloir ${libre.numero}</button>`
-          : '<span class="texte-doux petit">Aucun isoloir libre : patientez</span>';
+          : `<span class="texte-doux petit">${etat.isoloirs.length === 0 ? 'Aucun isoloir installé sur ce site' : 'Aucun isoloir libre : patientez'}</span>`;
       } else if (r.dejaVote.length > 0) {
         etatEtudiant = '<span class="pastille pastille-vote">✓ A déjà voté</span>';
       } else {
@@ -149,7 +201,10 @@ export async function afficherBureau(conteneur, moi) {
       return;
     }
     try {
-      resultats = await api(`/api/admin/bureau/etudiants?campus=${Number(selectSite.value)}&recherche=${encodeURIComponent(texte)}`);
+      const filtres = new URLSearchParams({ campus: selectSite.value, recherche: texte });
+      if (selectFaculte.value) filtres.set('faculte', selectFaculte.value);
+      if (selectPromotion.value) filtres.set('promotion', selectPromotion.value);
+      resultats = await api(`/api/admin/bureau/etudiants?${filtres}`);
       rechercheFaite = texte;
       afficherMessage(zoneMessage, '');
     } catch (erreur) {
@@ -230,9 +285,23 @@ export async function afficherBureau(conteneur, moi) {
     await chargerEtat();
   });
 
+  selectFaculte?.addEventListener('change', () => {
+    choixManuel = true;
+    noteChoixAuto.hidden = true;
+    remplirPromotions();
+    chercher();
+  });
+  selectPromotion?.addEventListener('change', () => {
+    choixManuel = true;
+    noteChoixAuto.hidden = true;
+    chercher();
+  });
+
   selectSite.addEventListener('change', async () => {
     sessionStorage.setItem(MEMOIRE, selectSite.value);
     afficherMessage(zoneMessage, '');
+    choixManuel = false;
+    remplirFacultes();
     await chargerEtat();
     await chercher();
   });
@@ -243,6 +312,7 @@ export async function afficherBureau(conteneur, moi) {
     if (rechercheFaite && champRecherche && champRecherche.value.trim() === rechercheFaite) await chercher();
   }, RAFRAICHIR_MS);
 
+  remplirFacultes();
   await chargerEtat();
   return () => clearInterval(minuterie);
 }

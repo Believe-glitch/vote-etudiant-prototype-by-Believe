@@ -232,3 +232,20 @@ test('l’ouverture groupée peut fixer le mode de vote des postes cochés', asy
   const [s] = await sql`select mode_vote from scrutin where promotion_id = ${promotionId} and poste = 'SECRETAIRE'`;
   assert.equal(s.mode_vote, 'bureau');
 });
+
+test('la recherche de l’agent peut se limiter à une faculté ou une promotion', async () => {
+  const e = await etudiantL2Info(1);
+  const [fiche] = await sql`
+    select e.promotion_id, pr.faculte_id from etudiant e join promotion pr on pr.id = e.promotion_id where e.id = ${e.id}`;
+  const [autre] = await sql`
+    select id from promotion where campus_id = ${lin} and id <> ${fiche.promotion_id} order by id limit 1`;
+  const chercher = (filtres) => agent.get(`/api/admin/bureau/etudiants?campus=${lin}&recherche=${encodeURIComponent(e.nom)}${filtres}`);
+
+  assert.ok((await chercher(`&promotion=${fiche.promotion_id}`)).json.some((x) => x.id === e.id));
+  assert.ok((await chercher(`&faculte=${fiche.faculte_id}`)).json.some((x) => x.id === e.id));
+  assert.ok(!(await chercher(`&promotion=${autre.id}`)).json.some((x) => x.id === e.id));
+
+  // La promotion de chaque vote ouvert au bureau est donnée (pour la choisir à la place de l'agent).
+  const etat = await agent.get(`/api/admin/bureau?campus=${lin}`);
+  assert.ok(etat.json.votes.every((v) => v.promotionId === fiche.promotion_id));
+});
