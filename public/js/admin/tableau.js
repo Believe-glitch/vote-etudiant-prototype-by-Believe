@@ -61,8 +61,27 @@ async function demarrer() {
     if (bouton) location.hash = bouton.dataset.onglet;
   });
 
+  // Téléphone : les onglets défilent sur une ligne. Le bord droit s'estompe
+  // tant qu'il reste des onglets cachés à droite.
+  const suivreDefilement = () => {
+    const deborde = zoneOnglets.scrollWidth > zoneOnglets.clientWidth + 1;
+    zoneOnglets.classList.toggle('deborde', deborde);
+    zoneOnglets.classList.toggle('au-bout', zoneOnglets.scrollLeft + zoneOnglets.clientWidth >= zoneOnglets.scrollWidth - 2);
+  };
+  zoneOnglets.addEventListener('scroll', suivreDefilement, { passive: true });
+  window.addEventListener('resize', suivreDefilement);
+
   window.addEventListener('hashchange', () => ouvrirOnglet(mesOnglets));
   ouvrirOnglet(mesOnglets);
+  suivreDefilement();
+}
+
+// Amène l'onglet choisi dans la partie visible de la ligne (sans faire défiler la page).
+function montrerOnglet(bouton) {
+  if (zoneOnglets.scrollWidth <= zoneOnglets.clientWidth) return;
+  const gauche = bouton.offsetLeft - zoneOnglets.offsetLeft;
+  const cible = gauche - (zoneOnglets.clientWidth - bouton.offsetWidth) / 2;
+  zoneOnglets.scrollTo({ left: Math.max(0, cible), behavior: 'smooth' });
 }
 
 async function ouvrirOnglet(mesOnglets) {
@@ -70,6 +89,7 @@ async function ouvrirOnglet(mesOnglets) {
   const [cle, onglet] = mesOnglets.find(([c]) => c === demande) ?? mesOnglets[0];
   for (const bouton of zoneOnglets.querySelectorAll('[data-onglet]')) {
     bouton.setAttribute('aria-selected', String(bouton.dataset.onglet === cle));
+    if (bouton.dataset.onglet === cle) montrerOnglet(bouton);
   }
   if (arreterOngletCourant) arreterOngletCourant();
   arreterOngletCourant = null;

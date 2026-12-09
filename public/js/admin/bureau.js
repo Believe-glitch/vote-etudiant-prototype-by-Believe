@@ -135,7 +135,7 @@ export async function afficherBureau(conteneur, moi) {
       ? '<p class="texte-doux">Aucun vote ne se fait au bureau sur ce site en ce moment.</p>'
       : `<p class="petit texte-doux">Votes ouverts au bureau :</p>
         <div class="rangee-pastilles">${etat.votes.map((v) => `
-          <span class="pastille pastille-ouvert">${e(v.nomPoste)}${v.tour > 1 ? ` (${v.tour}e tour)` : ''} · ${e(v.promotion)}${v.appoint ? ' · appoint' : ''}</span>`).join('')}</div>`;
+          <span class="pastille pastille-info">${e(v.nomPoste)}${v.tour > 1 ? ` (${v.tour}e tour)` : ''} · ${e(v.promotion)}${v.appoint ? ' · appoint' : ''}</span>`).join('')}</div>`;
 
     zonePassages.textContent = etat.servis === 0
       ? 'Aucun étudiant n’a encore voté au bureau sur ce site.'
@@ -165,7 +165,7 @@ export async function afficherBureau(conteneur, moi) {
     zoneResultats.innerHTML = `<ul class="resultats-bureau">${resultats.map((r) => {
       let etatEtudiant;
       if (r.isoloirEnCours) {
-        etatEtudiant = `<span class="pastille pastille-ouvert">Dans l’isoloir ${r.isoloirEnCours}</span>`;
+        etatEtudiant = `<span class="pastille pastille-info">Dans l’isoloir ${r.isoloirEnCours}</span>`;
       } else if (r.aVoter.length > 0) {
         etatEtudiant = libre
           ? `<button class="bouton bouton-accent bouton-petit" type="button" data-autoriser="${r.id}">Autoriser à voter · Isoloir ${libre.numero}</button>`
