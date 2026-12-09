@@ -38,6 +38,42 @@ const PROMOTIONS_DEMO = [
   ['NDJI', 'SAN', 'L1', 'Santé publique', 10],
 ];
 
+// Promotions ajoutées ensuite, pour une démonstration plus complète. Elles
+// sont créées au démarrage si elles manquent, même sur une démonstration déjà
+// en ligne (une seule fois : un réglage le retient). Leurs matricules
+// commencent à 1001, pour ne gêner aucun matricule déjà utilisé.
+const PROMOTIONS_DEMO_AJOUTEES = [
+  ['LIN', 'DRO', 'L2', '', 11],
+  ['LIN', 'DRO', 'L3', '', 9],
+  ['LIN', 'MED', 'B2', '', 10],
+  ['LIN', 'MED', 'B3', '', 9],
+  ['LIN', 'COM', 'L1', '', 12],
+  ['LIN', 'COM', 'L2', '', 10],
+  ['LIN', 'COM', 'L3', '', 8],
+  ['LIN', 'ECO', 'L1', '', 12],
+  ['LIN', 'ECO', 'L2', '', 10],
+  ['LIN', 'ECO', 'L3', '', 9],
+  ['NDJI', 'INF', 'L1', '', 11],
+  ['NDJI', 'INF', 'L3', '', 9],
+  ['NDJI', 'SAN', 'L2', 'Santé publique', 10],
+  ['NDJI', 'SAN', 'L3', 'Santé publique', 8],
+  ['NDJI', 'ECO', 'L1', '', 11],
+  ['NDJI', 'ECO', 'L2', '', 9],
+];
+const PREMIER_NUMERO_AJOUTS = 1000;
+const REGLAGE_AJOUTS = 'demo_promotions_ajoutees';
+
+async function insererPromotions(tx, liste) {
+  for (const [campus, faculte, niveau, filiere] of liste) {
+    await tx`
+      insert into promotion (campus_id, faculte_id, niveau, filiere)
+      select c.id, f.id, ${niveau}, ${filiere}
+      from campus c, faculte f
+      where c.sigle = ${campus} and f.sigle = ${faculte}
+      on conflict do nothing`;
+  }
+}
+
 // Ajoute sites, facultés, promotions et étudiants.
 export async function remplirStructureDemo(sql) {
   await sql.begin(async (tx) => {
@@ -50,15 +86,24 @@ export async function remplirStructureDemo(sql) {
         ('COM', 'Communication'), ('ECO', 'Sciences économiques'), ('SAN', 'Sciences de la santé')
       on conflict (sigle) do nothing`;
 
-    for (const [campus, faculte, niveau, filiere] of PROMOTIONS_DEMO) {
-      await tx`
-        insert into promotion (campus_id, faculte_id, niveau, filiere)
-        select c.id, f.id, ${niveau}, ${filiere}
-        from campus c, faculte f
-        where c.sigle = ${campus} and f.sigle = ${faculte}
-        on conflict do nothing`;
-    }
+    await insererPromotions(tx, [...PROMOTIONS_DEMO, ...PROMOTIONS_DEMO_AJOUTEES]);
     await ajouterEtudiantsDemo(tx);
+    await tx`insert into reglage (cle, valeur) values (${REGLAGE_AJOUTS}, 'true') on conflict do nothing`;
+  });
+}
+
+// Sur une démonstration déjà en ligne : ajoute les promotions de
+// PROMOTIONS_DEMO_AJOUTEES qui manquent, avec leurs étudiants. Une seule fois.
+// Renvoie les promotions qui viennent de recevoir leurs étudiants (pour leur
+// ajouter ensuite des candidats et des codes).
+export async function ajouterPromotionsDemo(sql) {
+  const [fait] = await sql`select 1 from reglage where cle = ${REGLAGE_AJOUTS}`;
+  if (fait) return [];
+  return sql.begin(async (tx) => {
+    await insererPromotions(tx, PROMOTIONS_DEMO_AJOUTEES);
+    const remplies = await ajouterEtudiants(tx, PROMOTIONS_DEMO_AJOUTEES, PREMIER_NUMERO_AJOUTS, { seulementSiVide: true });
+    await tx`insert into reglage (cle, valeur) values (${REGLAGE_AJOUTS}, 'true') on conflict do nothing`;
+    return remplies;
   });
 }
 
@@ -66,8 +111,16 @@ export async function remplirStructureDemo(sql) {
 // au nettoyage « Tout remettre comme au départ » : on retrouve toujours
 // les mêmes noms et les mêmes matricules.
 export async function ajouterEtudiantsDemo(sql) {
-  let numeroEtudiant = 0;
-  for (const [campus, faculte, niveau, filiere, effectif] of PROMOTIONS_DEMO) {
+  await ajouterEtudiants(sql, PROMOTIONS_DEMO, 0);
+  await ajouterEtudiants(sql, PROMOTIONS_DEMO_AJOUTEES, PREMIER_NUMERO_AJOUTS);
+}
+
+// seulementSiVide : ne remplit que les promotions sans étudiant.
+// Renvoie les identifiants des promotions remplies.
+async function ajouterEtudiants(sql, liste, premierNumero, { seulementSiVide = false } = {}) {
+  let numeroEtudiant = premierNumero;
+  const remplies = [];
+  for (const [campus, faculte, niveau, filiere, effectif] of liste) {
     const [promotion] = await sql`
       select pr.id from promotion pr
       join campus c on c.id = pr.campus_id
@@ -76,6 +129,13 @@ export async function ajouterEtudiantsDemo(sql) {
     if (!promotion) {
       numeroEtudiant += effectif; // promotion absente : on garde la même numérotation
       continue;
+    }
+    if (seulementSiVide) {
+      const [deja] = await sql`select 1 from etudiant where promotion_id = ${promotion.id} limit 1`;
+      if (deja) {
+        numeroEtudiant += effectif;
+        continue;
+      }
     }
     const lignes = [];
     for (let i = 0; i < effectif; i++) {
@@ -89,8 +149,10 @@ export async function ajouterEtudiantsDemo(sql) {
       lignes.push({ promotion_id: promotion.id, matricule, nom, prenom });
     }
     // Une seule demande à la base pour toute la promotion (plus rapide).
-    await sql`insert into etudiant ${sql(lignes, 'promotion_id', 'matricule', 'nom', 'prenom')}`;
+    await sql`insert into etudiant ${sql(lignes, 'promotion_id', 'matricule', 'nom', 'prenom')} on conflict do nothing`;
+    remplies.push(promotion.id);
   }
+  return remplies;
 }
 
 // Ajoute des candidats pris parmi les étudiants de chaque promotion.
@@ -100,25 +162,38 @@ export async function ajouterEtudiantsDemo(sql) {
 export async function ajouterCandidatsDemo(sql) {
   const [{ nombre }] = await sql`select count(*)::int as nombre from candidat`;
   if (nombre > 0) return;
+  await ajouterCandidats(sql, null);
+}
 
+// Les candidats des promotions qui viennent d'être ajoutées à une
+// démonstration déjà en ligne (voir ajouterPromotionsDemo).
+export async function ajouterCandidatsPromotionsDemo(sql, promotionIds) {
+  if (promotionIds.length > 0) await ajouterCandidats(sql, promotionIds);
+}
+
+// promotionIds : seulement ces promotions (null : tous les scrutins, présidence comprise).
+async function ajouterCandidats(sql, promotionIds) {
+  const filtre = promotionIds ? sql`and s.promotion_id in ${sql(promotionIds)}` : sql``;
   const scrutins = await sql`
     select s.id, s.poste, s.promotion_id, pr.niveau, pr.filiere, f.sigle as faculte, c.sigle as campus
     from scrutin s
     left join promotion pr on pr.id = s.promotion_id
     left join faculte f on f.id = pr.faculte_id
     left join campus c on c.id = pr.campus_id
-    where s.tour = 1
+    where s.tour = 1 ${filtre}
+      and not exists (select 1 from candidat ca where ca.scrutin_id = s.id)
     order by s.id`;
 
   let numeroSlogan = 0;
   for (const scrutin of scrutins) {
     let nombreCandidats = { CP: 3, CPA: 2, SECRETAIRE: 2, PRESIDENCE: 3 }[scrutin.poste];
     if (scrutin.poste === 'SECRETAIRE' && scrutin.filiere === 'Génie logiciel') nombreCandidats = 1;
-    if (scrutin.poste === 'CPA' && scrutin.faculte === 'SAN') nombreCandidats = 0;
+    if (scrutin.poste === 'CPA' && scrutin.faculte === 'SAN' && scrutin.niveau === 'L1') nombreCandidats = 0;
     if (nombreCandidats === 0) continue;
 
     // Pour une promotion : des étudiants de la promotion, différents pour chaque poste.
-    // Pour la présidence : des étudiants de L2 et L3, des deux sites.
+    // Pour la présidence : des étudiants de L2 et L3, des deux sites (parmi les
+    // premières promotions de la démonstration, pour garder les mêmes candidats).
     const decalage = { CP: 0, CPA: 3, SECRETAIRE: 5, PRESIDENCE: 0 }[scrutin.poste];
     const etudiants = scrutin.promotion_id
       ? await sql`
@@ -128,6 +203,7 @@ export async function ajouterCandidatsDemo(sql) {
           select e.nom, e.prenom from etudiant e
           join promotion pr on pr.id = e.promotion_id
           where pr.niveau in ('L2', 'L3')
+            and substring(e.matricule from '[0-9]+$')::numeric < ${PREMIER_NUMERO_AJOUTS}
           order by e.id desc limit ${nombreCandidats}`;
 
     for (const etudiant of etudiants) {
@@ -159,7 +235,8 @@ export async function ajouterCodesDemo(sql, cleSecrete) {
 // Crée les codes de démonstration (sans vérifier le journal). Renvoie le
 // nombre de codes créés, ou null s'il n'y a pas de compte « distributeur ».
 // Sert aussi au nettoyage « Tout remettre comme au départ ».
-export async function creerCodesDemo(tx, cleSecrete) {
+// promotionIds : seulement les étudiants de ces promotions.
+export async function creerCodesDemo(tx, cleSecrete, { promotionIds = null } = {}) {
   const [distributeur] = await tx`select id from compte_admin where identifiant = 'distributeur'`;
   if (!distributeur) return null;
 
@@ -171,6 +248,7 @@ export async function creerCodesDemo(tx, cleSecrete) {
     join faculte f on f.id = pr.faculte_id
     join campus c on c.id = pr.campus_id
     where not exists (select 1 from code_vote co where co.etudiant_id = e.id)
+      ${promotionIds ? tx`and e.promotion_id in ${tx(promotionIds)}` : tx``}
     order by e.id`;
   const lignes = [];
   for (const e of etudiants) {
@@ -195,7 +273,8 @@ export async function creerCodesDemo(tx, cleSecrete) {
   await tx`
     update etudiant e set inscrit_par = ${distributeur.id},
       inscrit_le = coalesce((select min(cree_le) from code_vote where etudiant_id = e.id), now())
-    where inscrit_le is null`;
+    where inscrit_le is null
+      ${promotionIds ? tx`and e.promotion_id in ${tx(promotionIds)}` : tx``}`;
   return lignes.length;
 }
 

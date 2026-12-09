@@ -9,7 +9,10 @@
 
 import { readFile } from 'node:fs/promises';
 import argon2 from 'argon2';
-import { remplirStructureDemo, ajouterCandidatsDemo, ajouterCodesDemo, ajouterPhotosDemo } from './demo.js';
+import {
+  remplirStructureDemo, ajouterPromotionsDemo, ajouterCandidatsDemo, ajouterCandidatsPromotionsDemo,
+  ajouterCodesDemo, creerCodesDemo, ajouterPhotosDemo,
+} from './demo.js';
 
 export async function preparerBase(sql, config) {
   const schema = await readFile(new URL('./schema.sql', import.meta.url), 'utf8');
@@ -17,18 +20,29 @@ export async function preparerBase(sql, config) {
   // ici : le texte vient de notre propre fichier, jamais d'un utilisateur.
   await sql.unsafe(schema);
 
+  // Promotions ajoutées à une démonstration déjà en ligne (voir demo.js).
+  let promotionsAjoutees = [];
   if (config.donneesDemo) {
     const [{ nombre }] = await sql`select count(*)::int as nombre from campus`;
     if (nombre === 0) await remplirStructureDemo(sql);
+    promotionsAjoutees = await ajouterPromotionsDemo(sql);
   }
 
   await creerScrutinsManquants(sql);
 
-  if (config.donneesDemo) await ajouterCandidatsDemo(sql);
+  if (config.donneesDemo) {
+    await ajouterCandidatsDemo(sql);
+    await ajouterCandidatsPromotionsDemo(sql, promotionsAjoutees);
+  }
   if (config.motDePasseDemo) await creerComptesDemo(sql, config.motDePasseDemo);
   if (config.donneesDemo) {
     await ajouterPhotosDemo(sql);
-    if (config.codesDemo !== false) await ajouterCodesDemo(sql, config.cleSecreteCodes);
+    if (config.codesDemo !== false) {
+      await ajouterCodesDemo(sql, config.cleSecreteCodes);
+      if (promotionsAjoutees.length > 0) {
+        await sql.begin((tx) => creerCodesDemo(tx, config.cleSecreteCodes, { promotionIds: promotionsAjoutees }));
+      }
+    }
   }
 }
 

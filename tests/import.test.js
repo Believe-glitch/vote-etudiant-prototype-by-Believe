@@ -78,11 +78,10 @@ test('lecture d’un Excel avec un en-tête, et aperçu : lignes ignorées et pr
 
   const a = await appariteur.post('/api/admin/import/apercu', { nomFichier: 'liste-essai.xlsx', lignes: r.json.lignes });
   assert.equal(a.statut, 200);
-  assert.equal(a.json.etudiantsLus, 2);
+  assert.equal(a.json.etudiantsLus, 3);   // la L1 Informatique de N'djili existe dans la démonstration
   assert.deepEqual(a.json.erreurs.exemples.map((x) => x.raison), [
     'postnom et prénom manquants',
     'site « Limete » inconnu (Lingwala ou N’djili)',
-    'promotion inconnue : L1 · Sciences informatiques · N’djili',
   ]);
   // Rien n'est enregistré par l'aperçu.
   const [{ n }] = await sql`select count(*)::int as n from etudiant where matricule = '24/INF/9001'`;
