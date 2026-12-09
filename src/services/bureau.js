@@ -105,7 +105,7 @@ export async function etatBureau(sql, campusId) {
 
   // Les votes qui se font au bureau sur ce site en ce moment.
   const votes = await sql`
-    select s.id, s.poste, s.tour, s.mode_vote, se.bureau_appoint, se.fin,
+    select s.id, s.poste, s.tour, s.mode_vote, s.promotion_id, se.bureau_appoint, se.fin,
       pr.niveau, pr.filiere, f.nom as faculte_nom, c.nom as campus_nom
     from seance se
     join scrutin s on s.id = se.scrutin_id
@@ -127,6 +127,7 @@ export async function etatBureau(sql, campusId) {
       nomPoste: NOMS_POSTES[v.poste],
       tour: v.tour,
       promotion: v.niveau ? libellePromotion(v) : 'Toute l’université',
+      promotionId: v.promotion_id,   // null : la présidence
       appoint: v.mode_vote === 'en_ligne',
       fin: v.fin,
     })),
@@ -171,7 +172,9 @@ export async function retirerIsoloir(sql, adminId, isoloirId) {
 // L'agent : chercher un étudiant, l'autoriser à voter
 // ---------------------------------------------------------------------
 
-export async function chercherAuBureau(sql, campusId, recherche) {
+// faculteId et promotionId (facultatifs) resserrent la recherche : moins
+// d'homonymes quand le bureau ne sert qu'une promotion.
+export async function chercherAuBureau(sql, campusId, recherche, { faculteId = null, promotionId = null } = {}) {
   const texte = (recherche ?? '').trim();
   if (texte.length < 2) throw new ErreurMetier('Tapez au moins 2 lettres du nom, ou le matricule.');
   const motif = `%${texte.replace(/[\\%_]/g, (c) => '\\' + c)}%`;
@@ -195,6 +198,8 @@ export async function chercherAuBureau(sql, campusId, recherche) {
     join faculte f on f.id = pr.faculte_id
     join campus c on c.id = pr.campus_id
     where pr.campus_id = ${campusId}
+      ${faculteId ? sql`and pr.faculte_id = ${faculteId}` : sql``}
+      ${promotionId ? sql`and pr.id = ${promotionId}` : sql``}
       and (${filtreMots} or e.matricule ilike ${motif})
     order by e.nom, e.postnom, e.prenom
     limit ${LIMITE_RECHERCHE}`;

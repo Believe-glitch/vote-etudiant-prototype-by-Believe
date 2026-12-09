@@ -388,7 +388,8 @@ pour ce poste.
    *Isoloir 1*, *Isoloir 2*… Il ne sert plus qu’à voter (page `/isoloir`, sans menu).
 2. **Vérifier l’identité** : l’agent (le distributeur, sur son propre téléphone) demande la carte
    d’étudiant, ou à défaut le nom complet, et cherche l’étudiant (les mots peuvent être dans
-   n’importe quel ordre).
+   n’importe quel ordre). Les choix *Faculté* et *Promotion* resserrent la recherche ; quand une
+   seule promotion vote au bureau, elle est choisie automatiquement.
 3. **Autoriser** : *Autoriser à voter · Isoloir 1*. L’isoloir affiche les bulletins de la
    promotion de l’étudiant, **jamais son nom**. L’étudiant vote seul ; l’isoloir dit *Votre vote
    est enregistré* puis revient en attente. Sans activité pendant 3 minutes, il se libère tout seul.
