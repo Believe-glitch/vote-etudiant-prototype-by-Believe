@@ -252,7 +252,10 @@ export async function creerCodesDemo(tx, cleSecrete, { promotionIds = null } = {
     order by e.id`;
   const lignes = [];
   for (const e of etudiants) {
-    if (Number(e.rang_depuis_la_fin) <= 2) continue;
+    // Quelques étudiants restent sans code, pour la remise en direct pendant
+    // une démonstration : 2 par promotion, 5 en L2 Informatique (10 au total).
+    const sansCode = e.niveau === 'L2' && e.sigle_faculte === 'INF' ? 5 : 2;
+    if (Number(e.rang_depuis_la_fin) <= sansCode) continue;
     const prefixe = prefixeCode({ niveau: e.niveau, sigleFaculte: e.sigle_faculte, sigleCampus: e.sigle_campus });
     const texte = `${prefixe}-${tirerPartieSecrete()}`;
     lignes.push({
