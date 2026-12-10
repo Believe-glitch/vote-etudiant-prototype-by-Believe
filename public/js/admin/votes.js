@@ -69,7 +69,7 @@ export async function afficherVotes(conteneur, moi) {
       afficherMessage(zoneMessage, erreur.message);
       return;
     }
-    const groupe = estSuperviseur && valeur !== 'presidence' ? blocGroupe() : '';
+    const groupe = estSuperviseur && valeur !== 'presidence' ? blocGroupe() + blocDevoilementGroupe() : '';
     zoneListe.innerHTML = groupe + scrutins.map(blocScrutin).join('');
     appliquerLargeurs(zoneListe);
   }
@@ -98,6 +98,21 @@ export async function afficherVotes(conteneur, moi) {
         </form>
         ${unVoteOuvert ? `<div class="rangee-boutons section">
           <button class="bouton bouton-danger bouton-petit" data-action="fermer-groupe" type="button">Fermer tous les votes ouverts de la promotion</button></div>` : ''}
+      </article>`;
+  }
+
+  // Dévoilement groupé : les postes cochés, leur dernier tour non encore dévoilé.
+  function blocDevoilementGroupe() {
+    if (!scrutins.some((s) => s.statut === 'termine')) return '';
+    return `
+      <article class="carte groupe-promotion">
+        <h2>Dévoiler les postes en une fois</h2>
+        <p class="texte-doux petit">Un poste dont le vote n’est pas encore fermé reste en attente ; les autres sont dévoilés.</p>
+        <form class="rangee-boutons" data-action="devoiler-groupe">
+          ${Object.entries(NOMS_GROUPE).map(([poste, nom]) => `
+            <label class="case"><input type="checkbox" name="poste" value="${poste}" checked> ${nom}</label>`).join('')}
+          <button class="bouton bouton-accent" type="submit">Dévoiler les postes cochés</button>
+        </form>
       </article>`;
   }
 
@@ -284,6 +299,34 @@ export async function afficherVotes(conteneur, moi) {
       if (nom.length < 2) return afficherMessage(zoneMessage, 'Entrez le nom du candidat.');
       await agir(() => api(`/api/admin/scrutins/${id}/candidats`, { methode: 'POST', corps: { nom, slogan } }),
         `Candidat « ${nom} » ajouté.`);
+    }
+
+    if (formulaire.dataset.action === 'devoiler-groupe') {
+      const postes = [...formulaire.querySelectorAll('input[name="poste"]:checked')].map((x) => x.value);
+      if (postes.length === 0) return afficherMessage(zoneMessage, 'Cochez au moins un poste.');
+      // Pour chaque poste coché : le tour le plus récent qui n'est pas encore dévoilé.
+      const ids = postes
+        .map((p) => scrutins.find((s) => s.poste === p && s.statut !== 'devoile')?.id)
+        .filter((x) => x !== undefined);
+      if (ids.length === 0) return afficherMessage(zoneMessage, 'Rien à dévoiler pour ces postes.');
+      const ok = await confirmer({
+        titre: 'Dévoiler plusieurs résultats ?',
+        texte: `Vous allez dévoiler <strong>${postes.map((p) => NOMS_GROUPE[p]).join(', ')}</strong>.
+          Les résultats seront visibles par tout le monde, tout de suite.`,
+        bouton: 'Dévoiler',
+      });
+      if (!ok) return;
+      try {
+        const r = await api('/api/admin/scrutins/devoiler-groupe', { methode: 'POST', corps: { ids } });
+        const nombre = r.devoiles.length;
+        const attente = r.enAttente.map((a) => `${scrutins.find((x) => x.id === a.id)?.nomPoste ?? 'poste'} (${a.raison})`);
+        afficherMessage(zoneMessage,
+          `${nombre ? `Dévoilé${nombre > 1 ? 's' : ''} : ${nombre} poste${nombre > 1 ? 's' : ''}.` : 'Aucun poste dévoilé.'}${attente.length ? ` En attente : ${attente.join(' ; ')}` : ''}`,
+          nombre ? 'ok' : undefined);
+      } catch (erreur) {
+        afficherMessage(zoneMessage, erreur.message);
+      }
+      await charger();
     }
 
     if (formulaire.dataset.action === 'ouvrir-groupe') {

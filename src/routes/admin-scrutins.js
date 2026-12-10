@@ -5,7 +5,7 @@ import { ErreurMetier } from '../services/erreurs.js';
 import {
   chargerScrutins, listerVotants, ouvrirSeance, prolongerSeance, fermerSeance,
   ouvrirVotesPromotion, fermerVotesPromotion, POSTES_DE_PROMOTION,
-  devoiler, lancerSecondTour, declarerEluDOffice, changerModeDevoilement,
+  devoiler, devoilerPlusieurs, lancerSecondTour, declarerEluDOffice, changerModeDevoilement,
   changerModeVote, changerBureauAppoint, MODES_VOTE,
   ajouterCandidat, retirerCandidat, changerPhoto,
 } from '../services/scrutins.js';
@@ -208,6 +208,17 @@ export async function routesAdminScrutins(app) {
   }, action(async (requete) => devoiler(
     sql, requete.admin.id, requete.params.id, requete.body?.campusId ?? null
   )));
+
+  app.post('/scrutins/devoiler-groupe', {
+    preHandler: superviseur,
+    schema: {
+      body: {
+        type: 'object',
+        required: ['ids'],
+        properties: { ids: { type: 'array', minItems: 1, maxItems: 50, items: { type: 'integer', minimum: 1 } } },
+      },
+    },
+  }, action(async (requete) => devoilerPlusieurs(sql, requete.admin.id, requete.body.ids)));
 
   app.post('/scrutins/:id/second-tour', { preHandler: superviseur, schema: { params: parametresId } },
     action(async (requete) => ({ id: await lancerSecondTour(sql, requete.admin.id, requete.params.id) })));

@@ -476,6 +476,24 @@ export async function devoiler(sql, adminId, scrutinId, campusId = null) {
   });
 }
 
+// Dévoile plusieurs scrutins d'un coup. Chacun est traité seul : un poste qui
+// n'est pas prêt (vote pas encore fermé, déjà dévoilé…) reste en attente, sans
+// bloquer les autres.
+export async function devoilerPlusieurs(sql, adminId, scrutinIds) {
+  const devoiles = [];
+  const enAttente = [];
+  for (const id of [...new Set(scrutinIds)]) {
+    try {
+      await devoiler(sql, adminId, id, null);
+      devoiles.push(id);
+    } catch (erreur) {
+      if (!(erreur instanceof ErreurMetier)) throw erreur;
+      enAttente.push({ id, raison: erreur.message });
+    }
+  }
+  return { devoiles, enAttente };
+}
+
 export async function declarerEluDOffice(sql, adminId, scrutinId) {
   await sql.begin(async (tx) => {
     const scrutin = await verrouillerScrutin(tx, scrutinId);
