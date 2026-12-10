@@ -156,3 +156,13 @@ test('aucune trace ne relie un vote à un code (pas d’heure, pas de bulletin)'
     'voix.campus_id', 'voix.candidat_id', 'voix.nombre', 'voix.scrutin_id',
   ]);
 });
+
+test('dévoilement groupé : ce qui n’est pas prêt reste en attente, sans bloquer le reste', async () => {
+  // cpL2 est déjà dévoilé plus haut : il reste en attente, la requête réussit.
+  const r = await superviseur.post('/api/admin/scrutins/devoiler-groupe', { ids: [cpL2] });
+  assert.equal(r.statut, 200);
+  assert.deepEqual(r.json.devoiles, []);
+  assert.equal(r.json.enAttente[0].id, cpL2);
+  // Un visiteur ne peut pas dévoiler.
+  assert.ok([401, 403].includes((await visiteur(app).post('/api/admin/scrutins/devoiler-groupe', { ids: [cpL2] })).statut));
+});
