@@ -106,7 +106,7 @@ export async function afficherVotes(conteneur, moi) {
     if (!scrutins.some((s) => s.statut === 'termine')) return '';
     return `
       <article class="carte groupe-promotion">
-        <h2>Dévoiler les postes en une fois</h2>
+        <h2>Dévoiler les postes cochés en une fois</h2>
         <p class="texte-doux petit">Un poste dont le vote n’est pas encore fermé reste en attente ; les autres sont dévoilés.</p>
         <form class="rangee-boutons" data-action="devoiler-groupe">
           ${Object.entries(NOMS_GROUPE).map(([poste, nom]) => `
