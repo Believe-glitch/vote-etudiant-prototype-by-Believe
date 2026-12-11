@@ -14,7 +14,10 @@ export async function routesMurAdmin(app) {
   const { sql } = app;
   const superviseur = app.exigerRole('superviseur');
 
-  app.get('/mur', { preHandler: app.exigerRole('superviseur', 'observateur') }, async () => etatMur(sql));
+  app.get('/mur', { preHandler: app.exigerRole('superviseur', 'observateur') }, async () => ({
+    ...(await etatMur(sql)),
+    modeDemo: app.config.donneesDemo,
+  }));
 
   app.put('/mur/demo', {
     preHandler: superviseur,
