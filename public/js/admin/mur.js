@@ -23,7 +23,7 @@ export async function afficherMur(conteneur, moi) {
         <p class="texte-doux">Les élus apparaissent tout seuls sur le mur dès que leur résultat est dévoilé.</p>
       </section>
 
-      <section class="carte section">
+      <section class="carte section${etat.modeDemo ? '' : ' cache'}">
         <h2>Démonstration ${etat.demo ? '<span class="pastille pastille-devoile">Activée</span>' : '<span class="pastille pastille-ferme">Désactivée</span>'}</h2>
         <p>Montre sur la page publique des <strong>élus fictifs</strong> (tirés des candidats de démonstration),
           avec une année passée fictive, pour présenter le Mur des élus avant les élections.

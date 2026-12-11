@@ -13,6 +13,9 @@ const schemaId = {
 };
 
 export async function routesPubliques(app) {
+  // Le mode du site (démo ou réel), pour cacher ce qui ne vaut que pour la démo.
+  app.get('/mode', async () => ({ demo: app.config.donneesDemo }));
+
   const { sql } = app;
 
   // Sites, facultés et promotions, pour les listes de choix des pages.
