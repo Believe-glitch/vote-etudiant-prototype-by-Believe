@@ -250,6 +250,15 @@ npm run creer-admin -- jean.kabeya "Jean Kabeya" distributeur
 
 Le mot de passe est demandé au clavier. Rôles possibles : `appariteur`, `superviseur`, `distributeur`, `observateur`.
 
+**Modifier un compte existant** (nom ou mot de passe, sans changer le rôle) :
+
+```
+npm run modifier-admin -- jean.kabeya --nom "Jean Kabeya Mbuyi"
+npm run modifier-admin -- jean.kabeya --mot-de-passe
+```
+
+Le second mot de passe est demandé au clavier, comme à la création.
+
 **Ajouter une faculté, une promotion ou des étudiants** : dans Neon, **SQL Editor**, par exemple :
 
 ```sql
