@@ -12,7 +12,8 @@
     "start": "node serveur.js",
     "dev": "node --watch --env-file-if-exists=.env serveur.js",
     "test": "node --env-file-if-exists=.env --test --test-concurrency=1 \"tests/**/*.test.js\"",
-    "creer-admin": "node --env-file-if-exists=.env scripts/creer-admin.js"
+    "creer-admin": "node --env-file-if-exists=.env scripts/creer-admin.js",
+    "modifier-admin": "node --env-file-if-exists=.env scripts/modifier-admin.js"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
