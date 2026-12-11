@@ -255,6 +255,7 @@ Le mot de passe est demandé au clavier. Rôles possibles : `appariteur`, `super
 ```
 npm run modifier-admin -- jean.kabeya --nom "Jean Kabeya Mbuyi"
 npm run modifier-admin -- jean.kabeya --mot-de-passe
+npm run modifier-admin -- jean.kabeya --identifiant jean.kabeya.mbuyi
 ```
 
 Le second mot de passe est demandé au clavier, comme à la création.
