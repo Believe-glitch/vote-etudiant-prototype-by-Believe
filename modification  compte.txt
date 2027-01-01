@@ -1,0 +1,13 @@
+Créer un compte :
+node --env-file=C:\Users\User\Documents\urkim-reel.env scripts/creer-admin.js [identifiant] "[Nom complet]" [rôle]
+
+Changer le nom :
+node --env-file=C:\Users\User\Documents\urkim-reel.env scripts/modifier-admin.js [identifiant] --nom "[Nouveau nom]"
+
+Changer l'identifiant :
+node --env-file=C:\Users\User\Documents\urkim-reel.env scripts/modifier-admin.js [ancien identifiant] --identifiant [nouvel identifiant]
+
+Changer le mot de passe :
+node --env-file=C:\Users\User\Documents\urkim-reel.env scripts/modifier-admin.js [identifiant] --mot-de-passe
+
+Rôles : appariteur, superviseur, distributeur, observateur
