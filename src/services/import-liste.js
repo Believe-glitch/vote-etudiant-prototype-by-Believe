@@ -573,7 +573,7 @@ async function comparer(tx, structure, lignesRangees, { refus = [] } = {}) {
   };
 }
 
-async function voteOuvert(sql) {
+export async function voteOuvert(sql) {
   const [ouverte] = await sql`select 1 from seance where statut = 'ouverte' limit 1`;
   return Boolean(ouverte);
 }
@@ -647,10 +647,14 @@ export async function appliquerImport(sql, adminId, {
     const c = await comparer(tx, structure, rangerLignes(structure, lignes, choix), { refus: refusRapprochements });
     if (c.etudiantsLus === 0) throw new ErreurMetier('Aucun étudiant valable dans ce fichier : rien n’a été importé.');
 
+    // Le lot garde la trace de cet import, pour pouvoir le retirer s'il est erroné.
+    const [lot] = c.nouveaux.length > 0
+      ? await tx`insert into import_liste (nom_fichier, par) values (${nomFichier ?? ''}, ${adminId}) returning id`
+      : [];
     for (const n of c.nouveaux) {
       await tx`
-        insert into etudiant (promotion_id, matricule, nom, postnom, prenom)
-        values (${n.promotionId}, ${n.identite.matricule}, ${n.identite.nom}, ${n.identite.postnom}, ${n.identite.prenom})`;
+        insert into etudiant (promotion_id, matricule, nom, postnom, prenom, import_id)
+        values (${n.promotionId}, ${n.identite.matricule}, ${n.identite.nom}, ${n.identite.postnom}, ${n.identite.prenom}, ${lot?.id ?? null})`;
     }
     for (const k of c.corrections) {
       await tx`

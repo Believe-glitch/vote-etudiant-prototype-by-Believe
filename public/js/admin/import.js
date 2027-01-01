@@ -42,6 +42,11 @@ export async function afficherImport(conteneur) {
     <section class="carte section">
       <h2>Imports précédents</h2>
       <div id="historique"><p class="texte-doux">Chargement…</p></div>
+    </section>
+    <section class="carte section">
+      <h2>Listes à retirer</h2>
+      <p class="texte-doux petit">Une liste erronée peut être retirée. Si des étudiants ont déjà voté, seuls les autres sont retirés.</p>
+      <div id="listes"><p class="texte-doux">Chargement…</p></div>
     </section>`;
 
   const zoneSuite = conteneur.querySelector('#etape-suite');
@@ -55,6 +60,46 @@ export async function afficherImport(conteneur) {
   let refus = [];
   let retirerAbsents = true;
   let creerStructure = false;  // créer les facultés et promotions qui manquent
+
+  async function chargerListes() {
+    const { listes } = await api('/api/admin/import/listes');
+    const zone = conteneur.querySelector('#listes');
+    zone.innerHTML = listes.length === 0
+      ? '<p class="texte-doux">Aucune liste à retirer.</p>'
+      : listes.map((l) => `
+        <article class="carte">
+          <p><strong>${e(l.fichier || 'Liste sans nom')}</strong> · ${e(formaterDateHeure(l.le))}</p>
+          <p class="texte-doux petit">${l.etudiants} étudiant${l.etudiants > 1 ? 's' : ''}${l.ontVote > 0 ? ` · ${l.ontVote} ont déjà voté` : ' · aucun vote'}</p>
+          <div class="rangee-boutons">
+            <button class="bouton ${l.ontVote > 0 ? 'bouton-contour' : ''}" type="button" data-retirer="${l.id}" data-votants="${l.ontVote}">
+              ${l.ontVote > 0 ? `Retirer les ${l.etudiants - l.ontVote} qui n’ont pas voté` : 'Supprimer la liste'}
+            </button>
+          </div>
+        </article>`).join('');
+    zone.querySelectorAll('[data-retirer]').forEach((bouton) => {
+      bouton.onclick = () => retirerUneListe(Number(bouton.dataset.retirer), Number(bouton.dataset.votants) > 0);
+    });
+  }
+
+  async function retirerUneListe(id, avecVotants) {
+    const ok = await confirmer({
+      titre: 'Retirer les étudiants de cette liste ?',
+      texte: avecVotants
+        ? 'Seuls les étudiants qui n’ont pas voté seront retirés. Ceux qui ont voté restent, à corriger un par un. Cette action est tracée dans le journal.'
+        : 'Tous les étudiants de cette liste seront retirés, et leurs codes annulés. Cette action est tracée dans le journal.',
+      bouton: 'Retirer',
+    });
+    if (!ok) return;
+    try {
+      const r = await api(`/api/admin/import/listes/${id}/retirer`, {
+        methode: 'POST', corps: { seulementNonVotants: avecVotants },
+      });
+      afficherMessage(zoneMessage, `${r.retires} étudiant${r.retires > 1 ? 's' : ''} retiré${r.retires > 1 ? 's' : ''}. ${r.gardes} restent.`, 'ok');
+    } catch (erreur) {
+      afficherMessage(zoneMessage, erreur.message);
+    }
+    await Promise.all([chargerListes(), chargerHistorique()]);
+  }
 
   async function chargerHistorique() {
     const { voteOuvert, imports } = await api('/api/admin/import/historique');
@@ -308,7 +353,7 @@ export async function afficherImport(conteneur) {
     if (fichier) lireLeFichier(fichier);
   });
 
-  await chargerHistorique();
+  await Promise.all([chargerHistorique(), chargerListes()]);
 }
 
 // Une liste longue : les 10 premiers, puis « Voir les N autres » (repliable).
