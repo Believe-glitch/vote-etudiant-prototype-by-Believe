@@ -352,3 +352,13 @@ create unique index if not exists un_isoloir_par_code
 -- Les sessions d'isoloir s'ajoutent à celles des étudiants et des officiels.
 alter table session drop constraint if exists session_type_check;
 alter table session add constraint session_type_check check (type in ('etudiant', 'admin', 'isoloir'));
+
+-- Chaque import de liste est gardé, pour pouvoir retirer une liste erronée.
+create table if not exists import_liste (
+  id           serial primary key,
+  nom_fichier  text not null default '',
+  par          int references compte_admin(id),
+  le           timestamptz not null default now()
+);
+-- Vide : saisi à la main, ou importé avant cette version.
+alter table etudiant add column if not exists import_id int references import_liste(id);

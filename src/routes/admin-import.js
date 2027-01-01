@@ -8,6 +8,7 @@
 // et le serveur refait toujours lui-même la comparaison.
 
 import { ErreurMetier } from '../services/erreurs.js';
+import { listesImportees, retirerListe } from '../services/listes.js';
 import {
   lireFichier, preparerImport, appliquerImport, historiqueImports, LIGNES_MAXIMUM, TAILLE_MAXIMALE_FICHIER,
 } from '../services/import-liste.js';
@@ -64,4 +65,13 @@ export async function routesAdminImport(app) {
   }, async (requete) => appliquerImport(sql, requete.admin.id, requete.body));
 
   app.get('/import/historique', { preHandler: appariteur }, async () => historiqueImports(sql));
+
+  // Les listes encore présentes, et leur retrait (liste erronée).
+  app.get('/import/listes', { preHandler: appariteur }, async () => ({ listes: await listesImportees(sql) }));
+  app.post('/import/listes/:id/retirer', {
+    preHandler: appariteur,
+    schema: { body: { type: 'object', properties: { seulementNonVotants: { type: 'boolean' } } } },
+  }, async (requete) => retirerListe(sql, requete.admin.id, Number(requete.params.id), {
+    seulementNonVotants: requete.body?.seulementNonVotants === true,
+  }));
 }
