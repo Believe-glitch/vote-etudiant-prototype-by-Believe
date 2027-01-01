@@ -129,6 +129,48 @@ export async function retirerEtudiant(sql, adminId, etudiantId, motif) {
   });
 }
 
+// Retirer d'un coup les ajouts « hors liste » d'une promotion (ceux qui n'ont
+// pas voté). La liste officielle n'est pas touchée. Même règle qu'un retrait
+// seul : impossible pendant un vote, et un votant reste dans la liste.
+export async function retirerAjoutsManuels(sql, adminId, promotionId, motif) {
+  const motifPropre = verifierMotif(motif);
+  return sql.begin(async (tx) => {
+    await tx`lock table etudiant in share row exclusive mode`;
+    const [ouverte] = await tx`select 1 from seance where statut = 'ouverte' limit 1`;
+    if (ouverte) {
+      throw new ErreurMetier('Un vote est ouvert : les retraits ne sont pas possibles pendant le vote.', 409);
+    }
+    const [promotion] = await tx`select id from promotion where id = ${promotionId}`;
+    if (!promotion) throw new ErreurMetier('Promotion introuvable.', 404);
+
+    const ajouts = await tx`
+      select id from etudiant where promotion_id = ${promotionId} and hors_liste = true order by id`;
+    let retires = 0;
+    let gardes = 0;
+    for (const { id } of ajouts) {
+      if (await aDejaVote(tx, id)) { gardes += 1; continue; }
+      const etudiant = await lireEtudiant(tx, id);
+      const codes = (await tx`select id from code_vote where etudiant_id = ${id}`).map((c) => c.id);
+      if (codes.length > 0) {
+        await tx`delete from session where type = 'etudiant' and reference_id in ${tx(codes)}`;
+        await tx`delete from code_vote where id in ${tx(codes)}`;
+      }
+      await tx`delete from etudiant where id = ${id}`;
+      await noterAuJournal(tx, adminId, 'etudiant_retire', {
+        etudiantId: id, nom: nomComplet(etudiant), matricule: etudiant.matricule,
+        promotionId, campusId: etudiant.campus_id, motif: motifPropre, ajoutManuel: true,
+      });
+      retires += 1;
+    }
+    if (retires > 0 || gardes > 0) {
+      await noterAuJournal(tx, adminId, 'ajouts_manuels_retires', {
+        promotionId, retires, gardes, motif: motifPropre,
+      });
+    }
+    return { retires, gardes };
+  });
+}
+
 // --- 4. Changer de promotion -----------------------------------------------
 
 // Le code commence par la promotion (ex. L2INF-LIN) : l'ancien code ne
