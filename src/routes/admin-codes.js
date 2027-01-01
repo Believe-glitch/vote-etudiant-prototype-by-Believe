@@ -7,7 +7,9 @@
 import {
   rechercherEtudiants, genererCode, remplacerCode, listerPromotion, inscrireEtRemettreCode,
 } from '../services/distribution.js';
-import { corrigerEtudiant, annulerCode, retirerEtudiant, changerPromotion } from '../services/corrections.js';
+import {
+  corrigerEtudiant, annulerCode, retirerEtudiant, retirerAjoutsManuels, changerPromotion,
+} from '../services/corrections.js';
 
 const schemaEtudiant = {
   params: {
@@ -130,6 +132,19 @@ export async function routesAdminCodes(app) {
       app.direct.signalerChangement();   // le nombre d'inscrits a changé
       return { fait: true };
     });
+
+  // Retrait groupé des ajouts « hors liste » d'une promotion (ceux qui n'ont pas voté).
+  app.post('/promotions/:id/retirer-ajouts-manuels', {
+    preHandler: correcteur,
+    schema: {
+      params: { type: 'object', required: ['id'], properties: { id: { type: 'integer', minimum: 1 } } },
+      body: corpsMotif,
+    },
+  }, async (requete) => {
+    const r = await retirerAjoutsManuels(sql, requete.admin.id, requete.params.id, requete.body.motif);
+    if (r.retires > 0) app.direct.signalerChangement();
+    return r;
+  });
 
   app.post('/etudiants/:id/changer-promotion', {
     preHandler: correcteur,

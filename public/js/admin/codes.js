@@ -72,6 +72,7 @@ export async function afficherListes(conteneur, moi) {
           <input id="filtre-liste" type="search" placeholder="ex. Matondo" autocomplete="off"></div>`}
         <label class="filtre-hors-liste" hidden><input type="checkbox" id="seulement-hors-liste"> <span></span></label>
         <span class="petit texte-doux" id="hors-liste-universite"></span>
+        ${peutCorriger ? '<button id="retirer-ajouts" class="bouton bouton-contour bouton-petit" type="button" hidden>Retirer les ajouts hors liste de cette promotion</button>' : ''}
       </div>
       <div id="message-liste"></div>
       <div id="tableau-liste"></div>
@@ -148,6 +149,8 @@ export async function afficherListes(conteneur, moi) {
     etiquette.hidden = liste.horsListe === 0;
     etiquette.querySelector('span').textContent = `Hors liste seulement (${liste.horsListe})`;
     if (liste.horsListe === 0) caseHorsListe.checked = false;
+    const boutonAjouts = conteneur.querySelector('#retirer-ajouts');
+    if (boutonAjouts) boutonAjouts.hidden = !liste.horsListe;
     conteneur.querySelector('#hors-liste-universite').textContent = !estDistributeur && liste.horsListeUniversite
       ? `Dans toute l’université : ${liste.horsListeUniversite} ajout${liste.horsListeUniversite > 1 ? 's' : ''} hors liste à contrôler.` : '';
     afficherTableau();
@@ -308,6 +311,30 @@ export async function afficherListes(conteneur, moi) {
   }
 
   // --- Les boutons de la liste ---------------------------------------------------
+
+  // Retrait groupé des ajouts « hors liste » de la promotion affichée.
+  conteneur.querySelector('#retirer-ajouts')?.addEventListener('click', async () => {
+    const promotionId = Number(selectPromo.value);
+    const motif = await demanderTexte({
+      titre: 'Retirer les ajouts hors liste',
+      texte: `Tous les étudiants ajoutés à la main dans ${liste.promotion.libelle} seront retirés, avec leurs codes. Ceux qui ont déjà voté restent. La liste officielle n’est pas touchée.`,
+      etiquette: 'Motif (ex. « ajouts faits par erreur »)',
+      bouton: 'Retirer les ajouts',
+    });
+    if (!motif) return;
+    let r;
+    try {
+      r = await api(`/api/admin/promotions/${promotionId}/retirer-ajouts-manuels`, { methode: 'POST', corps: { motif } });
+    } catch (erreur) {
+      afficherMessage(zoneMessageListe, erreur.message);
+      return;
+    }
+    await charger();
+    const detail = r.gardes ? ` ${r.gardes} ${r.gardes > 1 ? 'ont' : 'a'} déjà voté et ${r.gardes > 1 ? 'restent' : 'reste'} dans la liste.` : '';
+    afficherMessage(zoneMessageListe,
+      r.retires ? `${r.retires} ajout${r.retires > 1 ? 's' : ''} hors liste retiré${r.retires > 1 ? 's' : ''}.${detail}` : `Aucun ajout à retirer.${detail}`,
+      'ok');
+  });
 
   zoneTableau.addEventListener('click', async (evenement) => {
     const bouton = evenement.target.closest('[data-action]');
